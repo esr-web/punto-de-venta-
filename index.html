@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="PWA para contabilidad de punto de venta - Offline">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Punto de Venta</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="app-header">
+    <div class="header-left">
+      <button id="menu-toggle" class="icon-btn" aria-label="Menú">☰</button>
+      <div>
+        <h1 class="app-title">Punto de Venta</h1>
+        <span id="punto-activo-label" class="punto-label">Sin punto activo</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="btn-backup" class="icon-btn" title="Guardar copia de seguridad">💾</button>
+      <button id="btn-restore" class="icon-btn" title="Restaurar copia de seguridad">📂</button>
+      <input type="file" id="file-restore" accept=".json" hidden>
+    </div>
+  </header>
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <nav id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <span class="logo">🏪</span>
+      <span class="logo-text">Punto de Venta</span>
+    </div>
+    <ul class="nav-list">
+      <li><button data-view="dashboard" class="nav-btn active">📊 Dashboard</button></li>
+      <li><button data-view="puntos" class="nav-btn">🏬 Puntos de Venta</button></li>
+      <li><button data-view="productos" class="nav-btn">📦 Productos</button></li>
+      <li><button data-view="ventas" class="nav-btn">🛒 Nueva Venta</button></li>
+      <li><button data-view="registro" class="nav-btn">📋 Registro de Ventas</button></li>
+      <li><button data-view="efectivo" class="nav-btn">💵 Conteo de Efectivo</button></li>
+      <li><button data-view="dependientes" class="nav-btn">👤 Dependientes</button></li>
+      <li><button data-view="salarios" class="nav-btn">💰 Salarios</button></li>
+      <li><button data-view="anotaciones" class="nav-btn">📝 Anotaciones</button></li>
+      <li><button data-view="reportes" class="nav-btn">📄 Reportes PDF</button></li>
+    </ul>
+    <div class="sidebar-footer">
+      <small>100% Offline · Datos locales</small>
+    </div>
+  </nav>
+
+  <!-- ==================== MAIN ==================== -->
+  <main id="app">
+
+    <!-- ========== DASHBOARD ========== -->
+    <section id="view-dashboard" class="view active">
+      <div class="view-header">
+        <h2>Dashboard</h2>
+        <span class="view-subtitle" id="dash-fecha-hoy"></span>
+      </div>
+
+      <div class="cards-grid">
+        <div class="card stat-card stat-primary">
+          <span class="stat-label">Ventas Hoy</span>
+          <span class="stat-value" id="stat-ventas-hoy">$0.00</span>
+        </div>
+        <div class="card stat-card stat-success">
+          <span class="stat-label">Ganancia Hoy</span>
+          <span class="stat-value" id="stat-ganancia-hoy">$0.00</span>
+        </div>
+        <div class="card stat-card stat-warning">
+          <span class="stat-label">Productos</span>
+          <span class="stat-value" id="stat-inventario">0</span>
+        </div>
+        <div class="card stat-card stat-info">
+          <span class="stat-label">Puntos Activos</span>
+          <span class="stat-value" id="stat-puntos">0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Últimas 5 ventas</h3>
+        <div class="table-wrapper">
+          <table id="tabla-ultimas-ventas" class="tabla">
+            <thead>
+              <tr><th>Fecha</th><th>Punto</th><th>Dependiente</th><th>Total</th></tr>
+            </thead>
+            <tbody><tr><td colspan="4" class="empty">Sin ventas registradas</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== PUNTOS DE VENTA ========== -->
+    <section id="view-puntos" class="view">
+      <div class="view-header"><h2>Puntos de Venta</h2></div>
+
+      <div class="card">
+        <h3 class="card-title">➕ Crear nuevo punto</h3>
+        <form id="form-punto" class="form-grid">
+          <input type="text" id="punto-nombre" placeholder="Nombre del punto" required>
+          <input type="text" id="punto-direccion" placeholder="Dirección (opcional)">
+          <input type="text" id="punto-telefono" placeholder="Teléfono (opcional)">
+          <button type="submit" class="btn btn-primary">Crear Punto</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Puntos existentes</h3>
+        <div id="lista-puntos" class="lista-puntos"></div>
+      </div>
+    </section>
+
+    <!-- ========== PRODUCTOS ========== -->
+    <section id="view-productos" class="view">
+      <div class="view-header"><h2>Productos</h2></div>
+
+      <div class="card">
+        <h3 class="card-title">➕ Agregar producto</h3>
+        <form id="form-producto" class="form-grid">
+          <input type="text" id="prod-nombre" placeholder="Nombre del producto" required>
+          <input type="number" id="prod-costo" placeholder="Precio costo" step="0.01" min="0" required>
+          <input type="number" id="prod-venta" placeholder="Precio venta" step="0.01" min="0" required>
+          <input type="number" id="prod-stock" placeholder="Stock inicial" step="1" min="0" required>
+          <div class="ganancia-preview">
+            <span>Ganancia: <strong id="prod-ganancia-valor">$0.00</strong></span>
+            <span>Margen: <strong id="prod-ganancia-pct">0%</strong></span>
+          </div>
+          <button type="submit" class="btn btn-primary">Agregar Producto</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">🔍 Filtros</h3>
+        <div class="filtros">
+          <input type="text" id="filtro-producto-nombre" placeholder="Buscar por nombre">
+          <input type="number" id="filtro-producto-pmin" placeholder="Precio mín" step="0.01">
+          <input type="number" id="filtro-producto-pmax" placeholder="Precio máx" step="0.01">
+          <input type="number" id="filtro-producto-cmin" placeholder="Stock mín" step="1">
+          <button id="btn-filtrar-productos" class="btn btn-secondary">Filtrar</button>
+          <button id="btn-limpiar-filtros-productos" class="btn btn-ghost">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📦 Inventario</h3>
+        <div class="table-wrapper">
+          <table id="tabla-productos" class="tabla">
+            <thead>
+              <tr>
+                <th>Producto</th><th>Costo</th><th>Venta</th>
+                <th>Ganancia</th><th>%</th><th>Stock</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody><tr><td colspan="7" class="empty">Sin productos</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== NUEVA VENTA ========== -->
+    <section id="view-ventas" class="view">
+      <div class="view-header"><h2>Nueva Venta</h2></div>
+
+      <div class="card">
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Dependiente</span>
+            <select id="venta-dependiente"></select>
+          </label>
+          <label class="field">
+            <span>Fecha</span>
+            <input type="date" id="venta-fecha">
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">➕ Agregar producto</h3>
+        <div class="form-grid-2">
+          <select id="venta-producto-select"></select>
+          <div class="inline-group">
+            <input type="number" id="venta-cantidad" placeholder="Cant." min="1" value="1">
+            <button id="btn-agregar-a-venta" class="btn btn-primary">Agregar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">🛒 Carrito</h3>
+        <div class="table-wrapper">
+          <table id="tabla-carrito" class="tabla">
+            <thead>
+              <tr><th>Producto</th><th>Cant.</th><th>P. Venta</th><th>Subtotal</th><th></th></tr>
+            </thead>
+            <tbody><tr><td colspan="5" class="empty">Carrito vacío</td></tr></tbody>
+          </table>
+        </div>
+        <div class="totales-venta">
+          <div>Total: <strong id="venta-total">$0.00</strong></div>
+          <div>Ganancia: <strong id="venta-ganancia">$0.00</strong></div>
+        </div>
+        <button id="btn-confirmar-venta" class="btn btn-success btn-block">✅ Confirmar Venta</button>
+      </div>
+    </section>
+
+    <!-- ========== REGISTRO DE VENTAS ========== -->
+    <section id="view-registro" class="view">
+      <div class="view-header"><h2>Registro de Ventas</h2></div>
+
+      <div class="card">
+        <h3 class="card-title">🔍 Filtros</h3>
+        <div class="filtros">
+          <label class="field-mini"><span>Desde</span><input type="date" id="reg-fecha-desde"></label>
+          <label class="field-mini"><span>Hasta</span><input type="date" id="reg-fecha-hasta"></label>
+          <select id="reg-dependiente"><option value="">Todos los dependientes</option></select>
+          <input type="text" id="reg-producto" placeholder="Producto">
+          <input type="number" id="reg-total-min" placeholder="Total mín" step="0.01">
+          <input type="number" id="reg-total-max" placeholder="Total máx" step="0.01">
+          <button id="btn-filtrar-registro" class="btn btn-secondary">Filtrar</button>
+          <button id="btn-limpiar-registro" class="btn btn-ghost">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrapper">
+          <table id="tabla-registro" class="tabla">
+            <thead>
+              <tr><th>ID</th><th>Fecha</th><th>Punto</th><th>Dependiente</th><th>Items</th><th>Total</th><th>Ganancia</th><th></th></tr>
+            </thead>
+            <tbody><tr><td colspan="8" class="empty">Sin ventas</td></tr></tbody>
+          </table>
+        </div>
+        <div class="totales-venta">
+          <div>Total filtrado: <strong id="registro-total">$0.00</strong></div>
+          <div>Ganancia filtrada: <strong id="registro-ganancia">$0.00</strong></div>
+        </div>
+      </div>
+
+      <div id="modal-detalle" class="modal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>Detalle de Venta</h3>
+            <button class="close-modal" id="cerrar-modal-detalle">×</button>
+          </div>
+          <div id="detalle-venta-contenido" class="modal-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== CONTEO DE EFECTIVO ========== -->
+    <section id="view-efectivo" class="view">
+      <div class="view-header"><h2>Conteo de Efectivo</h2></div>
+
+      <div class="card">
+        <label class="field">
+          <span>Fecha del conteo</span>
+          <input type="date" id="efectivo-fecha">
+        </label>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">💵 Billetes</h3>
+        <div id="billetes-container" class="denominaciones"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">🪙 Monedas</h3>
+        <div id="monedas-container" class="denominaciones"></div>
+      </div>
+
+      <div class="card card-total">
+        <div class="gran-total">Total: <strong id="efectivo-total">$0.00</strong></div>
+        <div class="btn-row">
+          <button id="btn-guardar-conteo" class="btn btn-primary">💾 Guardar Conteo</button>
+          <button id="btn-reset-conteo" class="btn btn-ghost">🔄 Limpiar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📋 Conteos guardados</h3>
+        <div class="table-wrapper">
+          <table id="tabla-conteos" class="tabla">
+            <thead>
+              <tr><th>Fecha</th><th>Punto</th><th>Total</th><th>Acciones</th></tr>
+            </thead>
+            <tbody><tr><td colspan="4" class="empty">Sin conteos</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== DEPENDIENTES ========== -->
+    <section id="view-dependientes" class="view">
+      <div class="view-header"><h2>Dependientes</h2></div>
+
+      <div class="card">
+        <h3 class="card-title">➕ Agregar dependiente</h3>
+        <form id="form-dependiente" class="form-grid">
+          <input type="text" id="dep-nombre" placeholder="Nombre completo" required>
+          <input type="text" id="dep-ci" placeholder="CI (opcional)">
+          <input type="text" id="dep-telefono" placeholder="Teléfono (opcional)">
+          <select id="dep-salario-tipo">
+            <option value="porcentaje">Salario por % de ventas</option>
+            <option value="cantidad">Salario fijo ($)</option>
+          </select>
+          <input type="number" id="dep-salario-valor" placeholder="Valor % o $" step="0.01" min="0" required>
+          <select id="dep-salario-periodo">
+            <option value="dia">Por día</option>
+            <option value="mes">Por mes</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Agregar Dependiente</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">👥 Lista de dependientes</h3>
+        <div class="table-wrapper">
+          <table id="tabla-dependientes" class="tabla">
+            <thead>
+              <tr><th>Nombre</th><th>CI</th><th>Teléfono</th><th>Salario</th><th></th></tr>
+            </thead>
+            <tbody><tr><td colspan="5" class="empty">Sin dependientes</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SALARIOS ========== -->
+    <section id="view-salarios" class="view">
+      <div class="view-header"><h2>Cálculo de Salarios</h2></div>
+
+      <div class="card">
+        <h3 class="card-title">🔍 Filtros</h3>
+        <div class="filtros">
+          <label class="field-mini"><span>Desde</span><input type="date" id="sal-fecha-desde"></label>
+          <label class="field-mini"><span>Hasta</span><input type="date" id="sal-fecha-hasta"></label>
+          <select id="sal-dependiente"><option value="">Todos</option></select>
+          <button id="btn-calcular-salarios" class="btn btn-primary">Calcular</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📊 Resultados</h3>
+        <div class="table-wrapper">
+          <table id="tabla-salarios" class="tabla">
+            <thead>
+              <tr><th>Dependiente</th><th>Tipo</th><th>Ventas</th><th>Salario</th></tr>
+            </thead>
+            <tbody><tr><td colspan="4" class="empty">Sin datos</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== ANOTACIONES ========== -->
+    <section id="view-anotaciones" class="view">
+      <div class="view-header"><h2>Anotaciones</h2></div>
+
+      <div class="card">
+        <h3 class="card-title">➕ Nueva anotación</h3>
+        <form id="form-anotacion" class="form-grid">
+          <input type="text" id="nota-titulo" placeholder="Título de la anotación" required>
+          <textarea id="nota-descripcion" placeholder="Descripción (opcional)" rows="3"></textarea>
+          <button type="submit" class="btn btn-primary">Agregar Anotación</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">⏳ Pendientes</h3>
+        <ul id="lista-anotaciones-pendientes" class="lista-anotaciones">
+          <li class="empty">Sin anotaciones pendientes</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">✅ Completadas</h3>
+        <ul id="lista-anotaciones-completadas" class="lista-anotaciones">
+          <li class="empty">Sin anotaciones completadas</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ========== REPORTES PDF ========== -->
+    <section id="view-reportes" class="view">
+      <div class="view-header"><h2>Reportes PDF</h2></div>
+
+      <div class="card">
+        <h3 class="card-title">📄 Exportar datos</h3>
+        <div class="reportes-grid">
+          <button class="btn-reporte" data-reporte="productos">📦 Inventario de Productos</button>
+          <button class="btn-reporte" data-reporte="ventas">🛒 Registro de Ventas</button>
+          <button class="btn-reporte" data-reporte="efectivo">💵 Conteos de Efectivo</button>
+          <button class="btn-reporte" data-reporte="dependientes">👤 Dependientes</button>
+          <button class="btn-reporte" data-reporte="salarios">💰 Salarios</button>
+          <button class="btn-reporte" data-reporte="completo">📋 Reporte Completo</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">🔍 Filtros de fecha (para ventas y completo)</h3>
+        <div class="filtros">
+          <label class="field-mini"><span>Desde</span><input type="date" id="pdf-fecha-desde"></label>
+          <label class="field-mini"><span>Hasta</span><input type="date" id="pdf-fecha-hasta"></label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== TOAST ==================== -->
+  <div id="toast" class="toast"></div>
+
+  <!-- ==================== SCRIPTS ==================== -->
+  <script src="js/db.js"></script>
+  <script src="js/pdf.js"></script>
+  <script src="js/puntos.js"></script>
+  <script src="js/productos.js"></script>
+  <script src="js/ventas.js"></script>
+  <script src="js/efectivo.js"></script>
+  <script src="js/dependientes.js"></script>
+  <script src="js/anotaciones.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
