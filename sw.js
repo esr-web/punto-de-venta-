@@ -2,8 +2,8 @@
    SW.JS - Service Worker para funcionamiento offline
    ============================================================ */
 
-const CACHE_NAME = 'punto-venta-v1';
-const CACHE_DYNAMIC = 'punto-venta-dynamic-v1';
+const CACHE_NAME = 'punto-venta-v2';
+const CACHE_DYNAMIC = 'punto-venta-dynamic-v2';
 
 // Archivos locales que se cachean al instalar (app shell)
 const ARCHIVOS_LOCALES = [
@@ -21,6 +21,7 @@ const ARCHIVOS_LOCALES = [
   './js/anotaciones.js',
   './js/backup.js',
   './js/pdf.js',
+  './js/registro-sw.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-192-maskable.png',
@@ -34,11 +35,10 @@ const RECURSOS_EXTERNOS = [
 
 // -------- INSTALL --------
 self.addEventListener('install', (event) => {
-  console.log('[SW] Instalando...');
+  console.log('[SW] Instalando v2...');
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => {
-        // Cachear locales (tolerante a fallos)
         return Promise.all(
           ARCHIVOS_LOCALES.map(url =>
             cache.add(url).catch(err => console.warn('[SW] No se pudo cachear:', url, err.message))
@@ -51,7 +51,7 @@ self.addEventListener('install', (event) => {
 
 // -------- ACTIVATE --------
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activando...');
+  console.log('[SW] Activando v2...');
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
@@ -70,7 +70,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
 
-  // Solo GET
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
@@ -86,7 +85,6 @@ self.addEventListener('fetch', (event) => {
             return res;
           });
         }).catch(() => {
-          // Si falla, no hay nada que hacer
           return new Response('', { status: 503 });
         });
       })
@@ -94,31 +92,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Estrategia para archivos locales: cache-first con actualización en background
+  // Archivos locales: cache-first con actualización en background
   event.respondWith(
     caches.match(req).then(cached => {
       const fetchPromise = fetch(req).then(res => {
-        // Actualizar caché en background
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
         }
         return res;
       }).catch(() => {
-        // Sin conexión: si no está en caché, devolver index.html (SPA fallback)
         if (req.mode === 'navigate') {
           return caches.match('./index.html');
         }
         return new Response('', { status: 503 });
       });
 
-      // Devolver caché inmediatamente si existe, si no esperar fetch
       return cached || fetchPromise;
     })
   );
 });
 
-// -------- MENSAJES (para forzar actualización) --------
+// -------- MENSAJES --------
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
