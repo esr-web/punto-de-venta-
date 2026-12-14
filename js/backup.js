@@ -91,19 +91,11 @@ const Backup = (() => {
         DB.importar(parsed);
 
         // Refrescar interfaz
-        App.actualizarPuntoActivoLabel();
+        App.actualizarSelectorPunto();
         App.toast('✅ Copia restaurada correctamente', 'success');
 
         // Refrescar vistas
-        window.Dashboard?.render();
-        window.Puntos?.render();
-        window.Productos?.render();
-        window.Ventas?.render();
-        window.Registro?.render();
-        window.Efectivo?.render();
-        window.Dependientes?.render();
-        window.Salarios?.render();
-        window.Anotaciones?.render();
+        App.refrescarTodo();
       } catch (err) {
         console.error(err);
         App.toast(`Error: ${err.message || 'Archivo inválido'}`, 'error');
