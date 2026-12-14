@@ -5,39 +5,37 @@
 const Efectivo = (() => {
   const $ = (s) => document.querySelector(s);
 
-  // Denominaciones cubanas (CUP - peso cubano)
+  // Denominaciones actuales en Cuba (billetes 2024+)
   const BILLETES = [
-    { valor: 1000, label: '1000' },
-    { valor: 500,  label: '500'  },
-    { valor: 200,  label: '200'  },
-    { valor: 100,  label: '100'  },
-    { valor: 50,   label: '50'   },
-    { valor: 20,   label: '20'   },
-    { valor: 10,   label: '10'   },
-    { valor: 5,    label: '5'    },
-    { valor: 3,    label: '3'    },
-    { valor: 1,    label: '1'    }
+    { valor: 20000, label: '20,000' },
+    { valor: 10000, label: '10,000' },
+    { valor: 5000,  label: '5,000'  },
+    { valor: 2000,  label: '2,000'  },
+    { valor: 1000,  label: '1,000'  },
+    { valor: 500,   label: '500'    },
+    { valor: 200,   label: '200'    },
+    { valor: 100,   label: '100'    },
+    { valor: 50,    label: '50'     },
+    { valor: 20,    label: '20'     },
+    { valor: 10,    label: '10'     },
+    { valor: 5,     label: '5'      }
   ];
 
+  // Monedas (las fraccionarias ya no circulan pero mantenemos compatibilidad)
   const MONEDAS = [
     { valor: 1,    label: '1'    },
     { valor: 0.5,  label: '0.50' },
     { valor: 0.25, label: '0.25' },
     { valor: 0.10, label: '0.10' },
-    { valor: 0.05, label: '0.05' },
-    { valor: 0.02, label: '0.02' },
-    { valor: 0.01, label: '0.01' }
+    { valor: 0.05, label: '0.05' }
   ];
 
   function init() {
-    // Fecha por defecto
     const f = $('#efectivo-fecha');
     if (f) f.value = DB.hoy();
 
-    // Construir inputs de denominaciones
     construirDenominaciones();
 
-    // Escuchar cambios para calcular total
     ['#billetes-container', '#monedas-container'].forEach(sel => {
       $(sel)?.addEventListener('input', actualizarTotal);
     });
@@ -46,7 +44,6 @@ const Efectivo = (() => {
     $('#btn-reset-conteo')?.addEventListener('click', resetConteo);
   }
 
-  // -------- Construir inputs --------
   function construirDenominaciones() {
     const contB = $('#billetes-container');
     const contM = $('#monedas-container');
@@ -74,7 +71,6 @@ const Efectivo = (() => {
     }
   }
 
-  // -------- Leer conteo actual --------
   function leerConteo() {
     const billetes = {};
     const monedas = {};
@@ -101,11 +97,9 @@ const Efectivo = (() => {
     return { billetes, monedas, total };
   }
 
-  // -------- Actualizar subtotales y total --------
   function actualizarTotal() {
     let total = 0;
 
-    // Billetes
     document.querySelectorAll('#billetes-container input').forEach(inp => {
       const valor = Number(inp.dataset.valor);
       const cant = Number(inp.value) || 0;
@@ -115,7 +109,6 @@ const Efectivo = (() => {
       if (subEl) subEl.textContent = DB.money(sub);
     });
 
-    // Monedas
     document.querySelectorAll('#monedas-container input').forEach(inp => {
       const valor = Number(inp.dataset.valor);
       const cant = Number(inp.value) || 0;
@@ -129,7 +122,6 @@ const Efectivo = (() => {
     if (totalEl) totalEl.textContent = DB.money(total);
   }
 
-  // -------- Guardar conteo --------
   function guardarConteo() {
     if (!DB.data.puntoActivo) {
       return App.toast('Primero activa un punto de venta', 'error');
@@ -152,7 +144,6 @@ const Efectivo = (() => {
     }
   }
 
-  // -------- Reset --------
   function resetConteo() {
     document.querySelectorAll('#billetes-container input, #monedas-container input')
       .forEach(inp => { inp.value = ''; });
@@ -161,7 +152,6 @@ const Efectivo = (() => {
     if (f) f.value = DB.hoy();
   }
 
-  // -------- Ver detalle de un conteo --------
   function verDetalle(conteoId) {
     const c = DB.data.conteos.find(x => x.id === conteoId);
     if (!c) return;
@@ -170,7 +160,7 @@ const Efectivo = (() => {
       .sort((a, b) => Number(b[0]) - Number(a[0]))
       .map(([v, cant]) => {
         const valor = Number(v);
-        return `<tr><td>$${valor}</td><td>${cant}</td><td class="money">${DB.money(valor * cant)}</td></tr>`;
+        return `<tr><td>$${valor.toLocaleString('es-ES')}</td><td>${cant}</td><td class="money">${DB.money(valor * cant)}</td></tr>`;
       }).join('');
 
     const filasMonedas = Object.entries(c.monedas || {})
@@ -199,7 +189,6 @@ const Efectivo = (() => {
       <div class="gran-total" style="margin-top:16px">Total: <strong>${DB.money(c.total)}</strong></div>
     `;
 
-    // Reusar modal de registro (mismo id en index.html)
     const modal = $('#modal-detalle');
     const contenido = $('#detalle-venta-contenido');
     if (modal && contenido) {
@@ -208,7 +197,6 @@ const Efectivo = (() => {
     }
   }
 
-  // -------- Eliminar conteo --------
   function eliminarConteo(id) {
     const ok = App.confirmar('¿Eliminar este conteo de efectivo?');
     if (!ok) return;
@@ -217,7 +205,6 @@ const Efectivo = (() => {
     render();
   }
 
-  // -------- Render --------
   function render() {
     actualizarTotal();
 
@@ -261,7 +248,6 @@ const Efectivo = (() => {
       b.addEventListener('click', () => eliminarConteo(b.dataset.eliminar))
     );
 
-    // Cerrar modal
     const cerrar = $('#cerrar-modal-detalle');
     if (cerrar && !cerrar._bound) {
       cerrar.addEventListener('click', () => $('#modal-detalle').classList.remove('active'));
