@@ -25,9 +25,8 @@ const Puntos = (() => {
       DB.addPunto({ nombre, direccion, telefono });
       App.toast(`Punto "${nombre}" creado`, 'success');
       $('#form-punto').reset();
-      App.actualizarPuntoActivoLabel();
-      render();
-      window.Dashboard?.render();
+      App.actualizarSelectorPunto();
+      App.refrescarTodo();
     } catch (err) {
       App.toast(err.message || 'Error al crear punto', 'error');
     }
@@ -36,10 +35,9 @@ const Puntos = (() => {
   // -------- Activar punto --------
   function activarPunto(id) {
     DB.setPuntoActivo(id);
-    App.actualizarPuntoActivoLabel();
     App.toast('Punto activo cambiado', 'success');
-    render();
-    window.Dashboard?.render();
+    App.actualizarSelectorPunto();
+    App.refrescarTodo();
   }
 
   // -------- Eliminar punto --------
@@ -53,10 +51,9 @@ const Puntos = (() => {
     if (!ok) return;
 
     DB.deletePunto(id);
-    App.actualizarPuntoActivoLabel();
     App.toast('Punto eliminado', 'info');
-    render();
-    window.Dashboard?.render();
+    App.actualizarSelectorPunto();
+    App.refrescarTodo();
   }
 
   // -------- Render --------
@@ -108,7 +105,7 @@ const Puntos = (() => {
 window.Puntos = Puntos;
 
 /* ============================================================
-   DASHBOARD (dentro de puntos.js)
+   DASHBOARD
    ============================================================ */
 
 const Dashboard = (() => {
