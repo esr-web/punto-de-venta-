@@ -22,7 +22,10 @@
       <button id="menu-toggle" class="icon-btn" aria-label="Menú">☰</button>
       <div>
         <h1 class="app-title">Punto de Venta</h1>
-        <span id="punto-activo-label" class="punto-label">Sin punto activo</span>
+        <!-- Selector rápido de punto activo -->
+        <select id="selector-punto-activo" class="punto-selector" title="Cambiar punto de venta">
+          <option value="">Sin punto activo</option>
+        </select>
       </div>
     </div>
     <div class="header-right">
@@ -414,6 +417,50 @@
     </section>
 
   </main>
+
+  <!-- ==================== BOTTOM NAV (PIE DE PÁGINA) ==================== -->
+  <nav id="bottom-nav" class="bottom-nav">
+    <button class="bottom-nav-btn active" data-view="dashboard" title="Dashboard">
+      <span class="bn-icon">📊</span>
+      <span class="bn-label">Inicio</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="puntos" title="Puntos de Venta">
+      <span class="bn-icon">🏬</span>
+      <span class="bn-label">Puntos</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="productos" title="Productos">
+      <span class="bn-icon">📦</span>
+      <span class="bn-label">Productos</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="ventas" title="Nueva Venta">
+      <span class="bn-icon">🛒</span>
+      <span class="bn-label">Vender</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="registro" title="Registro">
+      <span class="bn-icon">📋</span>
+      <span class="bn-label">Registro</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="efectivo" title="Efectivo">
+      <span class="bn-icon">💵</span>
+      <span class="bn-label">Efectivo</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="dependientes" title="Dependientes">
+      <span class="bn-icon">👤</span>
+      <span class="bn-label">Depend.</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="salarios" title="Salarios">
+      <span class="bn-icon">💰</span>
+      <span class="bn-label">Salarios</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="anotaciones" title="Anotaciones">
+      <span class="bn-icon">📝</span>
+      <span class="bn-label">Notas</span>
+    </button>
+    <button class="bottom-nav-btn" data-view="reportes" title="Reportes PDF">
+      <span class="bn-icon">📄</span>
+      <span class="bn-label">PDF</span>
+    </button>
+  </nav>
 
   <!-- ==================== TOAST ==================== -->
   <div id="toast" class="toast"></div>
