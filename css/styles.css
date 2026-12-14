@@ -921,3 +921,108 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
   .bottom-nav-btn .bn-icon { width: 20px; height: 20px; }
   .bottom-nav-btn .bn-label { font-size: 0.6rem; }
 }
+/* ============================================================
+   FILTROS COLAPSABLES
+   ============================================================ */
+.filter-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.filter-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  text-align: left;
+  transition: background var(--transition);
+}
+
+.filter-toggle:hover {
+  background: var(--bg-3);
+}
+
+.filter-chevron {
+  transition: transform 0.25s ease;
+  color: var(--text-muted);
+}
+
+.filter-card.open .filter-chevron {
+  transform: rotate(180deg);
+}
+
+.filter-panel {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, padding 0.25s ease;
+  padding: 0 18px;
+}
+
+.filter-card.open .filter-panel {
+  max-height: 800px;
+  padding: 0 18px 18px;
+}
+
+/* ============================================================
+   CONFIGURACIÓN - TABS
+   ============================================================ */
+.config-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.config-tabs::-webkit-scrollbar { display: none; }
+
+.config-tab {
+  flex: 1 0 auto;
+  padding: 11px 16px;
+  background: var(--bg-3);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.config-tab:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.config-tab.active {
+  background: linear-gradient(135deg, var(--primary), #6366f1);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+}
+
+.config-panel {
+  display: none;
+  animation: fadeIn 0.25s ease;
+}
+
+.config-panel.active {
+  display: block;
+}
+
+/* ============================================================
+   TOAST - swipe para cerrar
+   ============================================================ */
+.toast {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
