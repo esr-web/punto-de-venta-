@@ -1,10 +1,9 @@
 /* ============================================================
-   APP.JS - Núcleo: navegación, header, sidebar, toast
+   APP.JS - Núcleo: navegación, header, sidebar, bottom-nav, toast
    ============================================================ */
 
 const App = (() => {
 
-  // -------- Referencias DOM --------
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
 
@@ -37,13 +36,18 @@ const App = (() => {
 
   // -------- Navegación de vistas --------
   function showView(name) {
-    // Ocultar todas
+    // Ocultar todas las vistas
     $$('.view').forEach(v => v.classList.remove('active'));
     const target = $(`#view-${name}`);
     if (target) target.classList.add('active');
 
-    // Resaltar botón
+    // Resaltar botones del sidebar
     $$('.nav-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.view === name);
+    });
+
+    // Resaltar botones del bottom nav
+    $$('.bottom-nav-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.view === name);
     });
 
@@ -54,6 +58,9 @@ const App = (() => {
 
     // Cerrar sidebar en móvil
     if (window.innerWidth < 1024) closeSidebar();
+
+    // Scroll al inicio
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     // Hooks: cada módulo refresca su vista
     switch (name) {
@@ -70,12 +77,50 @@ const App = (() => {
     }
   }
 
-  // -------- Actualizar label del punto activo --------
-  function actualizarPuntoActivoLabel() {
-    const label = $('#punto-activo-label');
-    if (!label) return;
-    const punto = DB.getPuntoActivo();
-    label.textContent = punto ? `📍 ${punto.nombre}` : 'Sin punto activo';
+  // -------- Actualizar selector de punto activo --------
+  function actualizarSelectorPunto() {
+    const sel = $('#selector-punto-activo');
+    if (!sel) return;
+
+    const puntos = DB.getPuntos();
+    const activoId = DB.data.puntoActivo;
+
+    if (!puntos.length) {
+      sel.innerHTML = `<option value="">Sin punto activo</option>`;
+      sel.disabled = true;
+      return;
+    }
+
+    sel.disabled = false;
+    sel.innerHTML = puntos.map(p =>
+      `<option value="${p.id}" ${p.id === activoId ? 'selected' : ''}>📍 ${escapeHtml(p.nombre)}</option>`
+    ).join('');
+  }
+
+  // -------- Manejar cambio de punto desde header --------
+  function onCambiarPunto(e) {
+    const nuevoId = e.target.value;
+    if (!nuevoId) return;
+    DB.setPuntoActivo(nuevoId);
+    toast('Punto activo cambiado', 'success');
+
+    // Refrescar todo
+    actualizarSelectorPunto();
+    refrescarTodo();
+  }
+
+  // -------- Refrescar todas las vistas --------
+  function refrescarTodo() {
+    window.Dashboard?.render();
+    window.Puntos?.render();
+    window.Productos?.render();
+    window.Ventas?.render();
+    window.Registro?.render();
+    window.Efectivo?.render();
+    window.Dependientes?.render();
+    window.Salarios?.render();
+    window.Anotaciones?.render();
+    window.Reportes?.render();
   }
 
   // -------- Confirmación simple --------
@@ -105,17 +150,25 @@ const App = (() => {
 
   // -------- Eventos de inicialización --------
   function init() {
-    // Menú
+    // Menú lateral
     $('#menu-toggle')?.addEventListener('click', toggleSidebar);
     $('#sidebar-overlay')?.addEventListener('click', closeSidebar);
 
-    // Botones de navegación
+    // Botones del sidebar
     $$('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => showView(btn.dataset.view));
     });
 
-    // Punto activo label
-    actualizarPuntoActivoLabel();
+    // Botones del bottom nav
+    $$('.bottom-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => showView(btn.dataset.view));
+    });
+
+    // Selector de punto activo en header
+    $('#selector-punto-activo')?.addEventListener('change', onCambiarPunto);
+
+    // Selector inicial
+    actualizarSelectorPunto();
 
     // Ruta inicial por hash o dashboard
     const hash = (location.hash || '#dashboard').replace('#', '');
@@ -151,7 +204,8 @@ const App = (() => {
     $, $$,
     toast,
     showView,
-    actualizarPuntoActivoLabel,
+    actualizarSelectorPunto,
+    refrescarTodo,
     confirmar,
     escapeHtml,
     debounce,
