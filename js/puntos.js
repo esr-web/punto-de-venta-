@@ -9,17 +9,13 @@ const Puntos = (() => {
     $('#form-punto')?.addEventListener('submit', onCrearPunto);
   }
 
-  // -------- Crear punto --------
   function onCrearPunto(e) {
     e.preventDefault();
     const nombre = $('#punto-nombre').value.trim();
     const direccion = $('#punto-direccion').value.trim();
     const telefono = $('#punto-telefono').value.trim();
 
-    if (!nombre) {
-      App.toast('El nombre es obligatorio', 'error');
-      return;
-    }
+    if (!nombre) return App.toast('El nombre es obligatorio', 'error');
 
     try {
       DB.addPunto({ nombre, direccion, telefono });
@@ -32,7 +28,6 @@ const Puntos = (() => {
     }
   }
 
-  // -------- Activar punto --------
   function activarPunto(id) {
     DB.setPuntoActivo(id);
     App.toast('Punto activo cambiado', 'success');
@@ -40,7 +35,6 @@ const Puntos = (() => {
     App.refrescarTodo();
   }
 
-  // -------- Eliminar punto --------
   function eliminarPunto(id) {
     const punto = DB.getPuntos().find(p => p.id === id);
     if (!punto) return;
@@ -56,7 +50,6 @@ const Puntos = (() => {
     App.refrescarTodo();
   }
 
-  // -------- Render --------
   function render() {
     const lista = $('#lista-puntos');
     if (!lista) return;
@@ -90,7 +83,6 @@ const Puntos = (() => {
       `;
     }).join('');
 
-    // Listeners
     lista.querySelectorAll('[data-activar]').forEach(btn => {
       btn.addEventListener('click', () => activarPunto(btn.dataset.activar));
     });
@@ -111,15 +103,12 @@ window.Puntos = Puntos;
 const Dashboard = (() => {
   const $ = (s) => document.querySelector(s);
 
-  function init() {
-    // Nada de momento
-  }
+  function init() {}
 
   function render() {
     const hoyStr = DB.hoy();
     const puntoActivo = DB.data.puntoActivo;
 
-    // Etiqueta de fecha
     const fechaEl = $('#dash-fecha-hoy');
     if (fechaEl) {
       fechaEl.textContent = new Date().toLocaleDateString('es-ES', {
@@ -127,7 +116,6 @@ const Dashboard = (() => {
       });
     }
 
-    // Ventas y ganancias de hoy (solo punto activo)
     const ventasHoy = DB.data.ventas.filter(v =>
       v.puntoId === puntoActivo && v.fecha === hoyStr
     );
@@ -137,14 +125,11 @@ const Dashboard = (() => {
     $('#stat-ventas-hoy').textContent = DB.money(totalHoy);
     $('#stat-ganancia-hoy').textContent = DB.money(gananciaHoy);
 
-    // Productos
     const productos = DB.data.productos.filter(p => p.puntoId === puntoActivo);
     $('#stat-inventario').textContent = productos.length;
 
-    // Puntos
     $('#stat-puntos').textContent = DB.data.puntos.length;
 
-    // Últimas 5 ventas
     const tbody = $('#tabla-ultimas-ventas tbody');
     if (!tbody) return;
 
