@@ -117,12 +117,15 @@ h3 { font-size: 1.1rem; }
   border-radius: var(--radius-sm);
   background: var(--bg-3);
   color: var(--text);
-  font-size: 1.15rem;
   transition: background var(--transition), transform var(--transition);
 }
 
 .icon-btn:hover { background: var(--border); }
 .icon-btn:active { transform: scale(0.94); }
+
+.icon-btn svg {
+  display: block;
+}
 
 /* ---------- SIDEBAR ---------- */
 .sidebar {
@@ -236,7 +239,7 @@ h3 { font-size: 1.1rem; }
   font-size: 0.85rem;
 }
 
-/* ---------- BOTTOM NAV (PIE DE PÁGINA) ---------- */
+/* ---------- BOTTOM NAV (PIE DE PÁGINA MINIMALISTA) ---------- */
 .bottom-nav {
   position: fixed;
   bottom: 0; left: 0; right: 0;
@@ -246,8 +249,8 @@ h3 { font-size: 1.1rem; }
   -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--border);
   display: flex;
-  align-items: stretch;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
   padding: 6px 8px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -261,29 +264,35 @@ h3 { font-size: 1.1rem; }
 
 .bottom-nav-btn {
   flex: 0 0 auto;
-  min-width: 68px;
+  min-width: 64px;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 10px;
   color: var(--text-muted);
-  transition: all var(--transition);
+  transition: color 0.2s ease, background 0.2s ease;
   position: relative;
+  background: transparent;
 }
 
 .bottom-nav-btn .bn-icon {
-  font-size: 1.25rem;
-  line-height: 1;
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
 }
 
 .bottom-nav-btn .bn-label {
-  font-size: 0.66rem;
-  font-weight: 600;
+  font-size: 0.65rem;
+  font-weight: 500;
   letter-spacing: 0.01em;
   white-space: nowrap;
+  line-height: 1;
 }
 
 .bottom-nav-btn:hover {
@@ -292,13 +301,29 @@ h3 { font-size: 1.1rem; }
 }
 
 .bottom-nav-btn.active {
-  color: #fff;
-  background: linear-gradient(135deg, var(--primary), #6366f1);
-  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+  color: var(--primary);
+  background: rgba(59, 130, 246, 0.12);
 }
 
 .bottom-nav-btn.active .bn-icon {
+  stroke: var(--primary);
   transform: scale(1.05);
+}
+
+.bottom-nav-btn.active::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.bottom-nav-btn:active {
+  transform: scale(0.94);
 }
 
 /* ---------- CARDS ---------- */
@@ -879,7 +904,6 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
   }
   #menu-toggle { display: none; }
   .sidebar-overlay { display: none; }
-  /* En escritorio ocultamos el bottom nav (ya hay sidebar) */
   .bottom-nav { display: none; }
   .toast { bottom: 24px; }
 }
@@ -893,7 +917,7 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); }
   .form-grid-2 { grid-template-columns: 1fr; }
   .filtros { flex-direction: column; align-items: stretch; }
   .field-mini { min-width: 100%; }
-  .bottom-nav-btn { min-width: 62px; padding: 4px 6px; }
-  .bottom-nav-btn .bn-icon { font-size: 1.15rem; }
+  .bottom-nav-btn { min-width: 58px; padding: 4px 6px; }
+  .bottom-nav-btn .bn-icon { width: 20px; height: 20px; }
   .bottom-nav-btn .bn-label { font-size: 0.6rem; }
 }
