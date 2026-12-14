@@ -13,59 +13,84 @@ const App = (() => {
   let touchStartY = 0;
   let touchCurrentY = 0;
   let dragging = false;
+  let swipeBound = false;
 
   function initToastSwipe() {
     toastEl = $('#toast');
-    if (!toastEl) return;
+    if (!toastEl || swipeBound) return;
+    swipeBound = true;
 
     toastEl.addEventListener('touchstart', (e) => {
       if (!toastEl.classList.contains('show')) return;
       touchStartY = e.touches[0].clientY;
       touchCurrentY = touchStartY;
       dragging = true;
-      toastEl.style.transition = 'none';
+      toastEl.classList.add('dragging');
     }, { passive: true });
 
     toastEl.addEventListener('touchmove', (e) => {
       if (!dragging) return;
       touchCurrentY = e.touches[0].clientY;
       const deltaY = touchCurrentY - touchStartY;
-      // Solo permitir deslizar hacia abajo (deltaY > 0)
+      // Solo hacia abajo
       if (deltaY > 0) {
-        toastEl.style.transform =
-          `translateX(-50%) translateY(${deltaY}px)`;
-        toastEl.style.opacity = String(Math.max(0, 1 - deltaY / 100));
+        toastEl.style.transform = `translateX(-50%) translateY(${deltaY}px)`;
+        toastEl.style.opacity = String(Math.max(0, 1 - deltaY / 120));
       }
     }, { passive: true });
 
     toastEl.addEventListener('touchend', () => {
       if (!dragging) return;
       dragging = false;
+      toastEl.classList.remove('dragging');
+
       const deltaY = touchCurrentY - touchStartY;
-      toastEl.style.transition = '';
+
       if (deltaY > 60) {
-        // Cerrar
-        toastEl.classList.remove('show');
-        toastEl.style.transform = '';
-        toastEl.style.opacity = '';
+        // Cerrar completamente (resetear estilos inline)
+        cerrarToast();
       } else {
-        // Volver a su sitio
+        // Volver a su sitio (limpiar estilos inline)
         toastEl.style.transform = '';
         toastEl.style.opacity = '';
       }
     });
+
+    toastEl.addEventListener('touchcancel', () => {
+      if (!dragging) return;
+      dragging = false;
+      toastEl.classList.remove('dragging');
+      toastEl.style.transform = '';
+      toastEl.style.opacity = '';
+    });
+  }
+
+  // -------- Cerrar toast forzando reset completo --------
+  function cerrarToast() {
+    const el = toastEl || $('#toast');
+    if (!el) return;
+    clearTimeout(toastTimer);
+    // Forzar reset de estilos inline
+    el.classList.remove('show');
+    el.style.transform = '';
+    el.style.opacity = '';
   }
 
   function toast(msg, type = 'info', duration = 4000) {
     const el = $('#toast');
     if (!el) return;
-    el.textContent = msg;
-    el.className = `toast show ${type}`;
+
+    // Resetear cualquier estilo inline residual
     el.style.transform = '';
     el.style.opacity = '';
+    el.textContent = msg;
+    el.className = `toast show ${type}`;
+
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.classList.remove('show');
+      el.style.transform = '';
+      el.style.opacity = '';
     }, duration);
   }
 
@@ -85,33 +110,26 @@ const App = (() => {
 
   // -------- Navegación de vistas --------
   function showView(name) {
-    // Ocultar todas las vistas
     $$('.view').forEach(v => v.classList.remove('active'));
     const target = $(`#view-${name}`);
     if (target) target.classList.add('active');
 
-    // Resaltar botones del sidebar
     $$('.nav-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.view === name);
     });
 
-    // Resaltar botones del bottom nav
     $$('.bottom-nav-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.view === name);
     });
 
-    // Actualizar hash
     if (location.hash !== `#${name}`) {
       history.replaceState(null, '', `#${name}`);
     }
 
-    // Cerrar sidebar en móvil
     if (window.innerWidth < 1024) closeSidebar();
 
-    // Scroll al inicio
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    // Hooks: cada módulo refresca su vista
     switch (name) {
       case 'dashboard':    window.Dashboard?.render(); break;
       case 'productos':    window.Productos?.render(); break;
@@ -128,7 +146,6 @@ const App = (() => {
     }
   }
 
-  // -------- Actualizar selector de punto activo --------
   function actualizarSelectorPunto() {
     const sel = $('#selector-punto-activo');
     if (!sel) return;
@@ -157,7 +174,6 @@ const App = (() => {
     refrescarTodo();
   }
 
-  // -------- Refrescar todas las vistas --------
   function refrescarTodo() {
     window.Dashboard?.render();
     window.Puntos?.render();
@@ -171,12 +187,10 @@ const App = (() => {
     window.Reportes?.render();
   }
 
-  // -------- Confirmación --------
   function confirmar(msg) {
     return window.confirm(msg);
   }
 
-  // -------- Escapar HTML --------
   function escapeHtml(str) {
     if (str == null) return '';
     return String(str)
@@ -187,7 +201,6 @@ const App = (() => {
       .replace(/'/g, '&#39;');
   }
 
-  // -------- Debounce --------
   function debounce(fn, ms = 250) {
     let t;
     return (...args) => {
@@ -196,7 +209,6 @@ const App = (() => {
     };
   }
 
-  // -------- Filtros colapsables --------
   function initFilterToggles() {
     document.querySelectorAll('.filter-toggle').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -206,70 +218,52 @@ const App = (() => {
     });
   }
 
-  // -------- Tabs de Configuración --------
   function initConfigTabs() {
     document.querySelectorAll('.config-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         const targetTab = tab.dataset.configTab;
 
-        // Desactivar todos
         document.querySelectorAll('.config-tab').forEach(t => t.classList.remove('active'));
         document.querySelectorAll('.config-panel').forEach(p => p.classList.remove('active'));
 
-        // Activar el seleccionado
         tab.classList.add('active');
         const panel = document.getElementById(`config-tab-${targetTab}`);
         if (panel) panel.classList.add('active');
 
-        // Render específico
         if (targetTab === 'puntos') window.Puntos?.render();
         if (targetTab === 'dependientes') window.Dependientes?.render();
       });
     });
   }
 
-  // -------- Eventos de inicialización --------
   function init() {
-    // Menú lateral
     $('#menu-toggle')?.addEventListener('click', toggleSidebar);
     $('#sidebar-overlay')?.addEventListener('click', closeSidebar);
 
-    // Botones del sidebar
     $$('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => showView(btn.dataset.view));
     });
 
-    // Botones del bottom nav
     $$('.bottom-nav-btn').forEach(btn => {
       btn.addEventListener('click', () => showView(btn.dataset.view));
     });
 
-    // Selector de punto activo
     $('#selector-punto-activo')?.addEventListener('change', onCambiarPunto);
 
-    // Inicializar toggles de filtros
     initFilterToggles();
-
-    // Inicializar tabs de configuración
     initConfigTabs();
-
-    // Inicializar swipe del toast
     initToastSwipe();
 
-    // Selector inicial
     actualizarSelectorPunto();
 
-    // Ruta inicial
     const hash = (location.hash || '#dashboard').replace('#', '');
     showView(hash);
 
-    // Escuchar cambios de hash
     window.addEventListener('hashchange', () => {
       const h = (location.hash || '#dashboard').replace('#', '');
       showView(h);
     });
 
-    // Inicializar todos los módulos
     window.Dashboard?.init();
     window.Puntos?.init();
     window.Productos?.init();
@@ -282,16 +276,15 @@ const App = (() => {
     window.Reportes?.init();
     window.Backup?.init();
 
-    // Render inicial
     window.Dashboard?.render();
 
     console.log('✅ App inicializada');
   }
 
-  // -------- API pública --------
   return {
     $, $$,
     toast,
+    cerrarToast,
     showView,
     actualizarSelectorPunto,
     refrescarTodo,
