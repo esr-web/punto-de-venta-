@@ -61,15 +61,14 @@
     </div>
     <ul class="nav-list">
       <li><button data-view="dashboard" class="nav-btn active">📊 Dashboard</button></li>
-      <li><button data-view="puntos" class="nav-btn">🏬 Puntos de Venta</button></li>
       <li><button data-view="productos" class="nav-btn">📦 Productos</button></li>
       <li><button data-view="ventas" class="nav-btn">🛒 Nueva Venta</button></li>
       <li><button data-view="registro" class="nav-btn">📋 Registro de Ventas</button></li>
       <li><button data-view="efectivo" class="nav-btn">💵 Conteo de Efectivo</button></li>
-      <li><button data-view="dependientes" class="nav-btn">👤 Dependientes</button></li>
       <li><button data-view="salarios" class="nav-btn">💰 Salarios</button></li>
       <li><button data-view="anotaciones" class="nav-btn">📝 Anotaciones</button></li>
       <li><button data-view="reportes" class="nav-btn">📄 Reportes PDF</button></li>
+      <li><button data-view="configuracion" class="nav-btn">⚙️ Configuración</button></li>
     </ul>
     <div class="sidebar-footer">
       <small>100% Offline · Datos locales</small>
@@ -118,26 +117,6 @@
       </div>
     </section>
 
-    <!-- ========== PUNTOS DE VENTA ========== -->
-    <section id="view-puntos" class="view">
-      <div class="view-header"><h2>Puntos de Venta</h2></div>
-
-      <div class="card">
-        <h3 class="card-title">➕ Crear nuevo punto</h3>
-        <form id="form-punto" class="form-grid">
-          <input type="text" id="punto-nombre" placeholder="Nombre del punto" required>
-          <input type="text" id="punto-direccion" placeholder="Dirección (opcional)">
-          <input type="text" id="punto-telefono" placeholder="Teléfono (opcional)">
-          <button type="submit" class="btn btn-primary">Crear Punto</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">Puntos existentes</h3>
-        <div id="lista-puntos" class="lista-puntos"></div>
-      </div>
-    </section>
-
     <!-- ========== PRODUCTOS ========== -->
     <section id="view-productos" class="view">
       <div class="view-header"><h2>Productos</h2></div>
@@ -157,15 +136,23 @@
         </form>
       </div>
 
-      <div class="card">
-        <h3 class="card-title">🔍 Filtros</h3>
-        <div class="filtros">
-          <input type="text" id="filtro-producto-nombre" placeholder="Buscar por nombre">
-          <input type="number" id="filtro-producto-pmin" placeholder="Precio mín" step="0.01">
-          <input type="number" id="filtro-producto-pmax" placeholder="Precio máx" step="0.01">
-          <input type="number" id="filtro-producto-cmin" placeholder="Stock mín" step="1">
-          <button id="btn-filtrar-productos" class="btn btn-secondary">Filtrar</button>
-          <button id="btn-limpiar-filtros-productos" class="btn btn-ghost">Limpiar</button>
+      <!-- Filtros colapsables -->
+      <div class="card filter-card">
+        <button class="filter-toggle" data-target="productos-filtros">
+          <span>🔍 Filtros</span>
+          <svg class="filter-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="productos-filtros" class="filter-panel">
+          <div class="filtros">
+            <input type="text" id="filtro-producto-nombre" placeholder="Buscar por nombre">
+            <input type="number" id="filtro-producto-pmin" placeholder="Precio mín" step="0.01">
+            <input type="number" id="filtro-producto-pmax" placeholder="Precio máx" step="0.01">
+            <input type="number" id="filtro-producto-cmin" placeholder="Stock mín" step="1">
+            <button id="btn-filtrar-productos" class="btn btn-secondary">Filtrar</button>
+            <button id="btn-limpiar-filtros-productos" class="btn btn-ghost">Limpiar</button>
+          </div>
         </div>
       </div>
 
@@ -235,17 +222,24 @@
     <section id="view-registro" class="view">
       <div class="view-header"><h2>Registro de Ventas</h2></div>
 
-      <div class="card">
-        <h3 class="card-title">🔍 Filtros</h3>
-        <div class="filtros">
-          <label class="field-mini"><span>Desde</span><input type="date" id="reg-fecha-desde"></label>
-          <label class="field-mini"><span>Hasta</span><input type="date" id="reg-fecha-hasta"></label>
-          <select id="reg-dependiente"><option value="">Todos los dependientes</option></select>
-          <input type="text" id="reg-producto" placeholder="Producto">
-          <input type="number" id="reg-total-min" placeholder="Total mín" step="0.01">
-          <input type="number" id="reg-total-max" placeholder="Total máx" step="0.01">
-          <button id="btn-filtrar-registro" class="btn btn-secondary">Filtrar</button>
-          <button id="btn-limpiar-registro" class="btn btn-ghost">Limpiar</button>
+      <div class="card filter-card">
+        <button class="filter-toggle" data-target="registro-filtros">
+          <span>🔍 Filtros</span>
+          <svg class="filter-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="registro-filtros" class="filter-panel">
+          <div class="filtros">
+            <label class="field-mini"><span>Desde</span><input type="date" id="reg-fecha-desde"></label>
+            <label class="field-mini"><span>Hasta</span><input type="date" id="reg-fecha-hasta"></label>
+            <select id="reg-dependiente"><option value="">Todos los dependientes</option></select>
+            <input type="text" id="reg-producto" placeholder="Producto">
+            <input type="number" id="reg-total-min" placeholder="Total mín" step="0.01">
+            <input type="number" id="reg-total-max" placeholder="Total máx" step="0.01">
+            <button id="btn-filtrar-registro" class="btn btn-secondary">Filtrar</button>
+            <button id="btn-limpiar-registro" class="btn btn-ghost">Limpiar</button>
+          </div>
         </div>
       </div>
 
@@ -317,53 +311,24 @@
       </div>
     </section>
 
-    <!-- ========== DEPENDIENTES ========== -->
-    <section id="view-dependientes" class="view">
-      <div class="view-header"><h2>Dependientes</h2></div>
-
-      <div class="card">
-        <h3 class="card-title">➕ Agregar dependiente</h3>
-        <form id="form-dependiente" class="form-grid">
-          <input type="text" id="dep-nombre" placeholder="Nombre completo" required>
-          <input type="text" id="dep-ci" placeholder="CI (opcional)">
-          <input type="text" id="dep-telefono" placeholder="Teléfono (opcional)">
-          <select id="dep-salario-tipo">
-            <option value="porcentaje">Salario por % de ventas</option>
-            <option value="cantidad">Salario fijo ($)</option>
-          </select>
-          <input type="number" id="dep-salario-valor" placeholder="Valor % o $" step="0.01" min="0" required>
-          <select id="dep-salario-periodo">
-            <option value="dia">Por día</option>
-            <option value="mes">Por mes</option>
-          </select>
-          <button type="submit" class="btn btn-primary">Agregar Dependiente</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">👥 Lista de dependientes</h3>
-        <div class="table-wrapper">
-          <table id="tabla-dependientes" class="tabla">
-            <thead>
-              <tr><th>Nombre</th><th>CI</th><th>Teléfono</th><th>Salario</th><th></th></tr>
-            </thead>
-            <tbody><tr><td colspan="5" class="empty">Sin dependientes</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
     <!-- ========== SALARIOS ========== -->
     <section id="view-salarios" class="view">
       <div class="view-header"><h2>Cálculo de Salarios</h2></div>
 
-      <div class="card">
-        <h3 class="card-title">🔍 Filtros</h3>
-        <div class="filtros">
-          <label class="field-mini"><span>Desde</span><input type="date" id="sal-fecha-desde"></label>
-          <label class="field-mini"><span>Hasta</span><input type="date" id="sal-fecha-hasta"></label>
-          <select id="sal-dependiente"><option value="">Todos</option></select>
-          <button id="btn-calcular-salarios" class="btn btn-primary">Calcular</button>
+      <div class="card filter-card">
+        <button class="filter-toggle" data-target="salarios-filtros">
+          <span>🔍 Filtros</span>
+          <svg class="filter-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="salarios-filtros" class="filter-panel">
+          <div class="filtros">
+            <label class="field-mini"><span>Desde</span><input type="date" id="sal-fecha-desde"></label>
+            <label class="field-mini"><span>Hasta</span><input type="date" id="sal-fecha-hasta"></label>
+            <select id="sal-dependiente"><option value="">Todos</option></select>
+            <button id="btn-calcular-salarios" class="btn btn-primary">Calcular</button>
+          </div>
         </div>
       </div>
 
@@ -424,11 +389,81 @@
         </div>
       </div>
 
-      <div class="card">
-        <h3 class="card-title">🔍 Filtros de fecha (para ventas y salarios)</h3>
-        <div class="filtros">
-          <label class="field-mini"><span>Desde</span><input type="date" id="pdf-fecha-desde"></label>
-          <label class="field-mini"><span>Hasta</span><input type="date" id="pdf-fecha-hasta"></label>
+      <div class="card filter-card">
+        <button class="filter-toggle" data-target="reportes-filtros">
+          <span>🔍 Filtros de fecha (para ventas y salarios)</span>
+          <svg class="filter-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="reportes-filtros" class="filter-panel">
+          <div class="filtros">
+            <label class="field-mini"><span>Desde</span><input type="date" id="pdf-fecha-desde"></label>
+            <label class="field-mini"><span>Hasta</span><input type="date" id="pdf-fecha-hasta"></label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== CONFIGURACIÓN ========== -->
+    <section id="view-configuracion" class="view">
+      <div class="view-header"><h2>⚙️ Configuración</h2></div>
+
+      <!-- Tabs internas -->
+      <div class="config-tabs">
+        <button class="config-tab active" data-config-tab="puntos">🏬 Puntos de Venta</button>
+        <button class="config-tab" data-config-tab="dependientes">👤 Dependientes</button>
+      </div>
+
+      <!-- TAB: PUNTOS -->
+      <div id="config-tab-puntos" class="config-panel active">
+        <div class="card">
+          <h3 class="card-title">➕ Crear nuevo punto</h3>
+          <form id="form-punto" class="form-grid">
+            <input type="text" id="punto-nombre" placeholder="Nombre del punto" required>
+            <input type="text" id="punto-direccion" placeholder="Dirección (opcional)">
+            <input type="text" id="punto-telefono" placeholder="Teléfono (opcional)">
+            <button type="submit" class="btn btn-primary">Crear Punto</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Puntos existentes</h3>
+          <div id="lista-puntos" class="lista-puntos"></div>
+        </div>
+      </div>
+
+      <!-- TAB: DEPENDIENTES -->
+      <div id="config-tab-dependientes" class="config-panel">
+        <div class="card">
+          <h3 class="card-title">➕ Agregar dependiente</h3>
+          <form id="form-dependiente" class="form-grid">
+            <input type="text" id="dep-nombre" placeholder="Nombre completo" required>
+            <input type="text" id="dep-ci" placeholder="CI (opcional)">
+            <input type="text" id="dep-telefono" placeholder="Teléfono (opcional)">
+            <select id="dep-salario-tipo">
+              <option value="porcentaje">Salario por % de ventas</option>
+              <option value="cantidad">Salario fijo ($)</option>
+            </select>
+            <input type="number" id="dep-salario-valor" placeholder="Valor % o $" step="0.01" min="0" required>
+            <select id="dep-salario-periodo">
+              <option value="dia">Por día</option>
+              <option value="mes">Por mes</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Agregar Dependiente</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">👥 Lista de dependientes</h3>
+          <div class="table-wrapper">
+            <table id="tabla-dependientes" class="tabla">
+              <thead>
+                <tr><th>Nombre</th><th>CI</th><th>Teléfono</th><th>Salario</th><th></th></tr>
+              </thead>
+              <tbody><tr><td colspan="5" class="empty">Sin dependientes</td></tr></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -445,17 +480,6 @@
         <rect x="3" y="16" width="7" height="5" rx="1"/>
       </svg>
       <span class="bn-label">Inicio</span>
-    </button>
-
-    <button class="bottom-nav-btn" data-view="puntos" title="Puntos de Venta">
-      <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 9l1.5-5h15L21 9"/>
-        <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/>
-        <path d="M3 9h18"/>
-        <path d="M9 13v6"/>
-        <path d="M15 13v6"/>
-      </svg>
-      <span class="bn-label">Puntos</span>
     </button>
 
     <button class="bottom-nav-btn" data-view="productos" title="Productos">
@@ -497,14 +521,6 @@
       <span class="bn-label">Efectivo</span>
     </button>
 
-    <button class="bottom-nav-btn" data-view="dependientes" title="Dependientes">
-      <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-        <circle cx="12" cy="7" r="4"/>
-      </svg>
-      <span class="bn-label">Depend.</span>
-    </button>
-
     <button class="bottom-nav-btn" data-view="salarios" title="Salarios">
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"/>
@@ -530,6 +546,14 @@
         <path d="M9 15l3 3 3-3"/>
       </svg>
       <span class="bn-label">PDF</span>
+    </button>
+
+    <button class="bottom-nav-btn" data-view="configuracion" title="Configuración">
+      <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      <span class="bn-label">Config.</span>
     </button>
   </nav>
 
