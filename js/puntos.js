@@ -117,6 +117,7 @@ const Dashboard = (() => {
       });
     }
 
+    // Ventas del día (punto activo)
     const ventasHoy = DB.data.ventas.filter(v =>
       v.puntoId === puntoActivo && v.fecha === hoyStr
     );
@@ -136,21 +137,21 @@ const Dashboard = (() => {
 
     const recientes = [...DB.data.ventas]
       .filter(v => v.puntoId === puntoActivo)
-      .sort((a, b) => (b.creado || '').localeCompare(a.creado || ''))
+      .sort((a, b) => (b.numero || 0) - (a.numero || 0))
       .slice(0, 5);
 
     if (!recientes.length) {
-      tbody.innerHTML = `<tr><td colspan="4" class="empty">Sin ventas registradas</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="empty">Sin ventas registradas</td></tr>`;
       return;
     }
 
     tbody.innerHTML = recientes.map(v => {
-      const punto = DB.data.puntos.find(p => p.id === v.puntoId);
       const dep = DB.data.dependientes.find(d => d.id === v.dependienteId);
       return `
         <tr>
+          <td><strong style="color:var(--primary)">#${v.numero}</strong></td>
           <td>${DB.formatFecha(v.fecha)}</td>
-          <td>${App.escapeHtml(punto?.nombre || '—')}</td>
+          <td>${App.escapeHtml(DB.data.puntos.find(p => p.id === v.puntoId)?.nombre || '—')}</td>
           <td>${App.escapeHtml(dep?.nombre || '—')}</td>
           <td class="money">${DB.money(v.total)}</td>
         </tr>
