@@ -1,6 +1,6 @@
 /* ============================================================
-   VENTAS.JS - Nueva venta (lista de productos + carrito)
-   + Registro de ventas en tarjetas cuadradas con resumen
+   VENTAS.JS - Nueva venta (lista con imagen, selector de precio,
+   cantidad con −/+) + Registro en tarjetas cuadradas
    ============================================================ */
 
 /* ============================================================
@@ -9,56 +9,74 @@
 const Ventas = (() => {
   const $ = (s) => document.querySelector(s);
 
-  // Carrito en memoria: [{ productoId, cantidad }]
-  // El precio se resuelve al confirmar (usando el precio por defecto del producto)
+  // Carrito: [{ productoId, cantidad, precioIdx }]
+  // precioIdx = índice dentro de prod.precios
   let carrito = [];
 
   function init() {
     $('#btn-confirmar-venta')?.addEventListener('click', confirmarVenta);
 
-    // Delegación para la lista de productos (botones -, +, input cantidad)
     const lista = $('#ventas-productos-lista');
     if (lista) {
       lista.addEventListener('click', onListaClick);
       lista.addEventListener('input', onListaInput);
+      lista.addEventListener('change', onListaChange);
     }
 
     const fechaInput = $('#venta-fecha');
     if (fechaInput) fechaInput.value = DB.hoy();
   }
 
-  // -------- Click delegado en la lista de productos --------
+  // -------- Click delegado --------
   function onListaClick(e) {
     const btnMas = e.target.closest('[data-mas]');
     const btnMenos = e.target.closest('[data-menos]');
 
-    if (btnMas) {
-      const id = btnMas.dataset.mas;
-      cambiarCantidad(id, +1);
-    } else if (btnMenos) {
-      const id = btnMenos.dataset.menos;
-      cambiarCantidad(id, -1);
-    }
+    if (btnMas) cambiarCantidad(btnMas.dataset.mas, +1);
+    else if (btnMenos) cambiarCantidad(btnMenos.dataset.menos, -1);
   }
 
-  // -------- Input directo en cantidad --------
+  // -------- Input directo de cantidad --------
   function onListaInput(e) {
     const input = e.target.closest('[data-cant-input]');
     if (!input) return;
-
-    const id = input.dataset.cantInput;
     let val = parseInt(input.value, 10);
     if (isNaN(val) || val < 0) val = 0;
-
-    setCantidad(id, val);
+    setCantidad(input.dataset.cantInput, val);
   }
 
-  // -------- Obtener item del carrito --------
+  // -------- Change del selector de precio --------
+  function onListaChange(e) {
+    const sel = e.target.closest('[data-precio-select]');
+    if (!sel) return;
+    const id = sel.dataset.precioSelect;
+    const idx = parseInt(sel.value, 10);
+    setPrecioIdx(id, idx);
+  }
+
+  // -------- Helpers --------
   function getItem(id) {
     return carrito.find(it => it.productoId === id);
   }
 
-  // -------- Establecer cantidad absoluta --------
+  function setPrecioIdx(id, idx) {
+    const prod = DB.data.productos.find(p => p.id === id);
+    if (!prod) return;
+
+    const item = getItem(id);
+    if (item) {
+      item.precioIdx = idx;
+    } else {
+      // Si no está en carrito, solo actualizamos el selector visual (no se agrega)
+      // Guardamos el índice "temporal" para cuando se agregue
+      tempPrecioIdx[id] = idx;
+    }
+    renderCarrito();
+  }
+
+  // Guarda elección de precio aunque el producto no esté en el carrito
+  const tempPrecioIdx = {};
+
   function setCantidad(id, cant) {
     const prod = DB.data.productos.find(p => p.id === id);
     if (!prod) return;
@@ -75,7 +93,11 @@ const Ventas = (() => {
       if (item) {
         item.cantidad = cant;
       } else {
-        carrito.push({ productoId: id, cantidad: cant });
+        // Nuevo item → usar el precio seleccionado en el selector (o el primero)
+        const precioIdx = tempPrecioIdx[id] !== undefined
+          ? tempPrecioIdx[id]
+          : 0;
+        carrito.push({ productoId: id, cantidad: cant, precioIdx });
       }
     }
 
@@ -83,14 +105,12 @@ const Ventas = (() => {
     renderCarrito();
   }
 
-  // -------- Incrementar / decrementar --------
   function cambiarCantidad(id, delta) {
     const item = getItem(id);
     const actual = item ? item.cantidad : 0;
     setCantidad(id, actual + delta);
   }
 
-  // -------- Refrescar solo la tarjeta afectada --------
   function refrescarUILista(id) {
     const card = document.querySelector(`.venta-producto-card[data-card-id="${id}"]`);
     if (!card) return;
@@ -100,8 +120,6 @@ const Ventas = (() => {
 
     const input = card.querySelector('[data-cant-input]');
     if (input && document.activeElement !== input) {
-      input.value = cant;
-    } else if (input && Number(input.value) !== cant) {
       input.value = cant;
     }
 
@@ -115,20 +133,20 @@ const Ventas = (() => {
     const depId = $('#venta-dependiente')?.value || null;
     const fecha = $('#venta-fecha')?.value || DB.hoy();
 
-    // Preparar items con precios del producto
     const items = carrito.map(it => {
       const prod = DB.data.productos.find(p => p.id === it.productoId);
+      if (!prod) return null;
+      const precioSel = prod.precios[it.precioIdx] || prod.precios[0] || { valor: 0, moneda: 'CUP' };
       return {
         productoId: it.productoId,
         cantidad: it.cantidad,
-        precioVenta: prod.venta
+        precioVenta: precioSel.valor,
+        moneda: precioSel.moneda
       };
-    });
+    }).filter(Boolean);
 
-    const total = items.reduce((s, it) => {
-      const prod = DB.data.productos.find(p => p.id === it.productoId);
-      return s + (prod?.venta || 0) * it.cantidad;
-    }, 0);
+    // Calcular total
+    const total = items.reduce((s, it) => s + it.precioVenta * it.cantidad, 0);
 
     const ok = App.confirmar(
       `¿Confirmar venta por ${DB.money(total)}?\nSe descontará del inventario.`
@@ -137,9 +155,10 @@ const Ventas = (() => {
 
     try {
       const venta = DB.addVenta({ fecha, dependienteId: depId, items });
-      App.toast(`Venta registrada: ${DB.money(venta.total)}`, 'success');
+      App.toast(`Venta #${venta.numero} registrada: ${DB.money(venta.total)}`, 'success');
 
       carrito = [];
+      Object.keys(tempPrecioIdx).forEach(k => delete tempPrecioIdx[k]);
       render();
       window.Dashboard?.render();
       window.Productos?.render();
@@ -186,24 +205,49 @@ const Ventas = (() => {
       const item = getItem(p.id);
       const cant = item ? item.cantidad : 0;
       const enCarrito = cant > 0;
-      const usdText = p.precioUSD > 0 ? ` · ${DB.usd(p.precioUSD)}` : '';
+
+      // Precio seleccionado
+      let precioIdx = 0;
+      if (item) precioIdx = item.precioIdx;
+      else if (tempPrecioIdx[p.id] !== undefined) precioIdx = tempPrecioIdx[p.id];
+
+      const precios = p.precios || [];
+      const precioSel = precios[precioIdx] || precios[0] || { valor: 0, moneda: 'CUP' };
+
+      // Imagen
+      const imgHtml = p.imagen
+        ? `<img src="${p.imagen}" alt="${App.escapeHtml(p.nombre)}">`
+        : `<div class="vp-imagen-placeholder">📦</div>`;
+
+      // Opciones del selector de precio
+      const opcionesPrecio = precios.map((pr, i) => `
+        <option value="${i}" ${i === precioIdx ? 'selected' : ''}>
+          ${DB.moneyMoneda(pr.valor, pr.moneda)} (${pr.moneda})
+        </option>
+      `).join('');
 
       return `
         <div class="venta-producto-card ${enCarrito ? 'en-carrito' : ''}" data-card-id="${p.id}">
-          <div class="vp-nombre">${App.escapeHtml(p.nombre)}</div>
-          <div class="vp-precio">${DB.money(p.venta)}${usdText}</div>
-          <div class="vp-stock">Stock: ${p.stock}</div>
-          <div class="vp-controls">
-            <button type="button" data-menos="${p.id}" aria-label="Restar">−</button>
-            <input type="number" min="0" max="${p.stock}" value="${cant}" data-cant-input="${p.id}" inputmode="numeric">
-            <button type="button" data-mas="${p.id}" aria-label="Sumar">+</button>
+          <div class="vp-imagen">${imgHtml}</div>
+          <div class="vp-info">
+            <div class="vp-nombre">${App.escapeHtml(p.nombre)}</div>
+            ${precios.length > 1
+              ? `<select class="vp-precio-select" data-precio-select="${p.id}">${opcionesPrecio}</select>`
+              : `<div class="vp-precio-select" style="display:flex;align-items:center;padding:6px 8px;cursor:default">${DB.moneyMoneda(precioSel.valor, precioSel.moneda)}</div>`
+            }
+            <div class="vp-stock">Stock: ${p.stock}</div>
+            <div class="vp-controls">
+              <button type="button" data-menos="${p.id}" aria-label="Restar">−</button>
+              <input type="number" min="0" max="${p.stock}" value="${cant}" data-cant-input="${p.id}" inputmode="numeric">
+              <button type="button" data-mas="${p.id}" aria-label="Sumar">+</button>
+            </div>
           </div>
         </div>
       `;
     }).join('');
   }
 
-  // -------- Render carrito (tabla resumen) --------
+  // -------- Render carrito --------
   function renderCarrito() {
     const tbody = $('#tabla-carrito tbody');
     if (!tbody) return;
@@ -214,12 +258,13 @@ const Ventas = (() => {
       tbody.innerHTML = carrito.map(it => {
         const prod = DB.data.productos.find(p => p.id === it.productoId);
         if (!prod) return '';
-        const subtotal = prod.venta * it.cantidad;
+        const precioSel = prod.precios[it.precioIdx] || prod.precios[0] || { valor: 0, moneda: 'CUP' };
+        const subtotal = precioSel.valor * it.cantidad;
         return `
           <tr>
             <td>${App.escapeHtml(prod.nombre)}</td>
+            <td>${DB.moneyMoneda(precioSel.valor, precioSel.moneda)}</td>
             <td>${it.cantidad}</td>
-            <td>${DB.money(prod.venta)}</td>
             <td class="money">${DB.money(subtotal)}</td>
             <td>
               <button class="btn btn-danger btn-mini" data-quitar="${it.productoId}">🗑️</button>
@@ -232,11 +277,16 @@ const Ventas = (() => {
     // Totales
     const total = carrito.reduce((s, it) => {
       const prod = DB.data.productos.find(p => p.id === it.productoId);
-      return s + (prod ? prod.venta * it.cantidad : 0);
+      if (!prod) return s;
+      const precioSel = prod.precios[it.precioIdx] || prod.precios[0] || { valor: 0, moneda: 'CUP' };
+      return s + precioSel.valor * it.cantidad;
     }, 0);
+
     const ganancia = carrito.reduce((s, it) => {
       const prod = DB.data.productos.find(p => p.id === it.productoId);
-      return s + (prod ? (prod.venta - prod.costo) * it.cantidad : 0);
+      if (!prod) return s;
+      const precioSel = prod.precios[it.precioIdx] || prod.precios[0] || { valor: 0, moneda: 'CUP' };
+      return s + (precioSel.valor - prod.costo) * it.cantidad;
     }, 0);
 
     const totalEl = $('#venta-total');
@@ -244,7 +294,6 @@ const Ventas = (() => {
     if (totalEl) totalEl.textContent = DB.money(total);
     if (ganEl) ganEl.textContent = DB.money(ganancia);
 
-    // Listeners de quitar
     tbody.querySelectorAll('[data-quitar]').forEach(b =>
       b.addEventListener('click', () => setCantidad(b.dataset.quitar, 0))
     );
@@ -267,7 +316,7 @@ window.Ventas = Ventas;
 
 
 /* ============================================================
-   MÓDULO: Registro de ventas (tarjetas cuadradas + resumen)
+   MÓDULO: Registro de ventas (tarjetas + resumen)
    ============================================================ */
 const Registro = (() => {
   const $ = (s) => document.querySelector(s);
@@ -347,16 +396,18 @@ const Registro = (() => {
       <div class="rc-item">
         <span class="rc-item-nombre">${App.escapeHtml(it.nombre)}</span>
         <span class="rc-item-cant">× ${it.cantidad}</span>
+        <span class="rc-item-precio">${DB.moneyMoneda(it.precioVenta, it.moneda || 'CUP')}</span>
       </div>
     `).join('');
 
     return `
       <div class="registro-card" data-venta-id="${v.id}">
         <div class="rc-header">
-          <span class="rc-fecha">📅 ${DB.formatFecha(v.fecha)}</span>
+          <span class="rc-venta-num">Venta #${v.numero}</span>
           <span class="rc-hora">${DB.formatHora(v.creado)}</span>
         </div>
         <div class="rc-info">
+          <span>📅 <strong>${DB.formatFecha(v.fecha)}</strong></span>
           <span>🏬 <strong>${App.escapeHtml(punto?.nombre || '—')}</strong></span>
           <span>👤 <strong>${App.escapeHtml(dep?.nombre || 'Sin dependiente')}</strong></span>
         </div>
@@ -376,7 +427,6 @@ const Registro = (() => {
   }
 
   function render() {
-    // Actualizar select de dependientes
     const selDep = $('#reg-dependiente');
     if (selDep) {
       const deps = DB.getDependientes();
@@ -396,10 +446,7 @@ const Registro = (() => {
     }
 
     const ventas = filtrarVentas(DB.getVentas())
-      .sort((a, b) => {
-        if (b.fecha !== a.fecha) return b.fecha.localeCompare(a.fecha);
-        return (b.creado || '').localeCompare(a.creado || '');
-      });
+      .sort((a, b) => (b.numero || 0) - (a.numero || 0));  // orden descendente por número
 
     if (!ventas.length) {
       cont.innerHTML = `<p class="empty">Sin ventas${Object.values(filtros).some(v => v) ? ' con esos filtros' : ''}</p>`;
@@ -409,12 +456,10 @@ const Registro = (() => {
 
     cont.innerHTML = ventas.map(renderCard).join('');
 
-    // Resumen
     const total = ventas.reduce((s, v) => s + v.total, 0);
     const ganancia = ventas.reduce((s, v) => s + v.ganancia, 0);
     actualizarResumen(ventas, total, ganancia);
 
-    // Listeners
     cont.querySelectorAll('[data-eliminar]').forEach(b =>
       b.addEventListener('click', () => eliminarVenta(b.dataset.eliminar))
     );
