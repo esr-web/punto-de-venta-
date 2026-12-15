@@ -1,11 +1,11 @@
 /* ============================================================
    EFECTIVO.JS - Conteo de efectivo (solo billetes cubanos)
+   Conteos guardados en TARJETAS (no tabla)
    ============================================================ */
 
 const Efectivo = (() => {
   const $ = (s) => document.querySelector(s);
 
-  // Denominaciones actuales en Cuba (billetes)
   const BILLETES = [
     { valor: 20000, label: '20,000' },
     { valor: 10000, label: '10,000' },
@@ -42,7 +42,6 @@ const Efectivo = (() => {
     });
   }
 
-  // -------- Construir inputs de billetes --------
   function construirBilletes() {
     const contB = $('#billetes-container');
     if (!contB) return;
@@ -57,7 +56,6 @@ const Efectivo = (() => {
     `).join('');
   }
 
-  // -------- Leer conteo actual --------
   function leerConteo() {
     const billetes = {};
     let total = 0;
@@ -74,7 +72,6 @@ const Efectivo = (() => {
     return { billetes, total };
   }
 
-  // -------- Actualizar subtotales y total --------
   function actualizarTotal() {
     let total = 0;
 
@@ -91,16 +88,13 @@ const Efectivo = (() => {
     if (totalEl) totalEl.textContent = DB.money(total);
   }
 
-  // -------- Guardar conteo --------
   function guardarConteo() {
     if (!DB.data.puntoActivo) {
       return App.toast('Primero activa un punto de venta', 'error');
     }
 
     const { billetes, total } = leerConteo();
-    if (total <= 0) {
-      return App.toast('El conteo está vacío', 'error');
-    }
+    if (total <= 0) return App.toast('El conteo está vacío', 'error');
 
     const fecha = $('#efectivo-fecha')?.value || DB.hoy();
 
@@ -114,7 +108,6 @@ const Efectivo = (() => {
     }
   }
 
-  // -------- Reset --------
   function resetConteo() {
     document.querySelectorAll('#billetes-container input')
       .forEach(inp => { inp.value = ''; });
@@ -123,7 +116,6 @@ const Efectivo = (() => {
     if (f) f.value = DB.hoy();
   }
 
-  // -------- Ver detalle --------
   function verDetalle(conteoId) {
     const c = DB.data.conteos.find(x => x.id === conteoId);
     if (!c) return;
@@ -156,7 +148,6 @@ const Efectivo = (() => {
     }
   }
 
-  // -------- Eliminar conteo --------
   function eliminarConteo(id) {
     const ok = App.confirmar('¿Eliminar este conteo de efectivo?');
     if (!ok) return;
@@ -165,15 +156,38 @@ const Efectivo = (() => {
     render();
   }
 
-  // -------- Render --------
+  // -------- Render tarjeta de conteo --------
+  function renderConteoCard(c) {
+    const punto = DB.data.puntos.find(p => p.id === c.puntoId);
+    const numBilletes = Object.values(c.billetes || {}).reduce((s, n) => s + n, 0);
+
+    return `
+      <div class="conteo-card" data-conteo-id="${c.id}">
+        <div class="cc-header">
+          <span class="cc-fecha">📅 ${DB.formatFecha(c.fecha)}</span>
+          <span class="cc-hora">${DB.formatHora(c.creado)}</span>
+        </div>
+        <div class="cc-punto">🏬 <strong>${App.escapeHtml(punto?.nombre || '—')}</strong></div>
+        <div class="cc-total">${DB.money(c.total)}</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);text-align:center">
+          ${numBilletes} billetes en total
+        </div>
+        <div class="cc-actions">
+          <button class="btn btn-secondary btn-mini" data-ver="${c.id}" title="Ver detalle">👁️</button>
+          <button class="btn btn-danger btn-mini" data-eliminar="${c.id}" title="Eliminar">🗑️</button>
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     actualizarTotal();
 
-    const tbody = $('#tabla-conteos tbody');
-    if (!tbody) return;
+    const cont = $('#conteos-cards');
+    if (!cont) return;
 
     if (!DB.data.puntoActivo) {
-      tbody.innerHTML = `<tr><td colspan="4" class="empty">Activa un punto de venta</td></tr>`;
+      cont.innerHTML = `<p class="empty">Activa un punto de venta</p>`;
       return;
     }
 
@@ -184,28 +198,16 @@ const Efectivo = (() => {
       });
 
     if (!conteos.length) {
-      tbody.innerHTML = `<tr><td colspan="4" class="empty">Sin conteos guardados</td></tr>`;
+      cont.innerHTML = `<p class="empty">Sin conteos guardados</p>`;
       return;
     }
 
-    tbody.innerHTML = conteos.map(c => `
-      <tr>
-        <td>${DB.formatFecha(c.fecha)}</td>
-        <td>${App.escapeHtml(DB.data.puntos.find(p => p.id === c.puntoId)?.nombre || '—')}</td>
-        <td class="money">${DB.money(c.total)}</td>
-        <td>
-          <div style="display:flex;gap:4px">
-            <button class="btn btn-secondary btn-mini" data-ver="${c.id}" title="Ver detalle">👁️</button>
-            <button class="btn btn-danger btn-mini" data-eliminar="${c.id}" title="Eliminar">🗑️</button>
-          </div>
-        </td>
-      </tr>
-    `).join('');
+    cont.innerHTML = conteos.map(renderConteoCard).join('');
 
-    tbody.querySelectorAll('[data-ver]').forEach(b =>
+    cont.querySelectorAll('[data-ver]').forEach(b =>
       b.addEventListener('click', () => verDetalle(b.dataset.ver))
     );
-    tbody.querySelectorAll('[data-eliminar]').forEach(b =>
+    cont.querySelectorAll('[data-eliminar]').forEach(b =>
       b.addEventListener('click', () => eliminarConteo(b.dataset.eliminar))
     );
   }
