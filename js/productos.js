@@ -1,10 +1,13 @@
 /* ============================================================
-   PRODUCTOS.JS - Productos con costo, venta CUP, venta USD,
+   PRODUCTOS.JS - Productos con imagen, múltiples precios (CUP/USD),
    ganancia y filtros
    ============================================================ */
 
 const Productos = (() => {
   const $ = (s) => document.querySelector(s);
+
+  // Estado de la imagen actual (base64)
+  let imagenActual = null;
 
   let filtros = {
     nombre: '',
@@ -19,6 +22,10 @@ const Productos = (() => {
     $('#prod-costo')?.addEventListener('input', actualizarPreviewGanancia);
     $('#prod-venta')?.addEventListener('input', actualizarPreviewGanancia);
 
+    // Input de imagen
+    $('#prod-imagen')?.addEventListener('change', onImagenSeleccionada);
+
+    // Botones de filtro
     $('#btn-filtrar-productos')?.addEventListener('click', aplicarFiltros);
     $('#btn-limpiar-filtros-productos')?.addEventListener('click', limpiarFiltros);
 
@@ -28,6 +35,89 @@ const Productos = (() => {
           if (e.key === 'Enter') { e.preventDefault(); aplicarFiltros(); }
         });
       });
+  }
+
+  // -------- Imagen: seleccionar y previsualizar --------
+  function onImagenSeleccionada(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      App.toast('El archivo debe ser una imagen', 'error');
+      e.target.value = '';
+      return;
+    }
+
+    // Límite de tamaño para no llenar localStorage (200 KB)
+    if (file.size > 200 * 1024) {
+      App.toast('La imagen es muy grande (máx 200 KB). Se comprimirá.', 'info');
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      // Comprimir la imagen antes de guardar (redimensionar a 300px max)
+      comprimirImagen(ev.target.result, 300, 0.75).then(base64 => {
+        imagenActual = base64;
+        renderImagenPreview();
+      }).catch(err => {
+        console.error(err);
+        App.toast('Error procesando la imagen', 'error');
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // -------- Comprimir imagen con canvas --------
+  function comprimirImagen(dataUrl, maxSize, quality) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > h && w > maxSize) {
+          h = Math.round((h * maxSize) / w);
+          w = maxSize;
+        } else if (h > w && h > maxSize) {
+          w = Math.round((w * maxSize) / h);
+          h = maxSize;
+        } else if (w === h && w > maxSize) {
+          w = maxSize;
+          h = maxSize;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('No se pudo cargar la imagen'));
+      img.src = dataUrl;
+    });
+  }
+
+  // -------- Render preview de imagen --------
+  function renderImagenPreview() {
+    const cont = $('#prod-imagen-preview');
+    if (!cont) return;
+
+    if (!imagenActual) {
+      cont.innerHTML = '';
+      return;
+    }
+
+    cont.innerHTML = `
+      <img src="${imagenActual}" alt="Preview">
+      <button type="button" class="img-remove" id="btn-quitar-imagen">✕ Quitar</button>
+    `;
+
+    $('#btn-quitar-imagen')?.addEventListener('click', () => {
+      imagenActual = null;
+      const inp = $('#prod-imagen');
+      if (inp) inp.value = '';
+      renderImagenPreview();
+    });
   }
 
   // -------- Preview de ganancia --------
@@ -58,12 +148,11 @@ const Productos = (() => {
     const nombre = $('#prod-nombre').value.trim();
     const costo = Number($('#prod-costo').value);
     const venta = Number($('#prod-venta').value);
-    const precioUSD = Number($('#prod-usd').value) || 0;
     const stock = Number($('#prod-stock').value);
 
     if (!nombre) return App.toast('Nombre requerido', 'error');
     if (isNaN(costo) || costo < 0) return App.toast('Costo inválido', 'error');
-    if (isNaN(venta) || venta < 0) return App.toast('Precio de venta inválido', 'error');
+    if (isNaN(venta) || venta <= 0) return App.toast('Precio de venta inválido', 'error');
     if (isNaN(stock) || stock < 0) return App.toast('Stock inválido', 'error');
     if (venta < costo) {
       const ok = App.confirmar('⚠️ El precio de venta es menor que el costo.\n¿Deseas continuar?');
@@ -71,9 +160,14 @@ const Productos = (() => {
     }
 
     try {
-      DB.addProducto({ nombre, costo, venta, precioUSD, stock });
+      const precios = [{ valor: venta, moneda: 'CUP' }];
+      DB.addProducto({ nombre, imagen: imagenActual, costo, precios, stock });
       App.toast(`Producto "${nombre}" agregado`, 'success');
+
+      // Reset form + imagen
       $('#form-producto').reset();
+      imagenActual = null;
+      renderImagenPreview();
       actualizarPreviewGanancia();
       render();
       window.Dashboard?.render();
@@ -103,8 +197,11 @@ const Productos = (() => {
   function aplicarFiltroLista(productos) {
     return productos.filter(p => {
       if (filtros.nombre && !p.nombre.toLowerCase().includes(filtros.nombre)) return false;
-      if (filtros.pmin !== null && p.venta < filtros.pmin) return false;
-      if (filtros.pmax !== null && p.venta > filtros.pmax) return false;
+
+      // Filtro por precio: usa el precio principal en CUP
+      const precio = DB.getPrecioPrincipalCUP(p);
+      if (filtros.pmin !== null && precio < filtros.pmin) return false;
+      if (filtros.pmax !== null && precio > filtros.pmax) return false;
       if (filtros.cmin !== null && p.stock < filtros.cmin) return false;
       return true;
     });
@@ -126,27 +223,51 @@ const Productos = (() => {
     window.Dashboard?.render();
   }
 
-  // -------- Editar precios --------
+  // -------- Editar precios (todos los precios) --------
   function editarPrecio(id) {
     const prod = DB.data.productos.find(p => p.id === id);
     if (!prod) return;
 
+    // Pedir costo
     const nuevoCosto = prompt(`Nuevo precio de COSTO para "${prod.nombre}":`, prod.costo);
     if (nuevoCosto === null) return;
     const costo = Number(nuevoCosto);
     if (isNaN(costo) || costo < 0) return App.toast('Costo inválido', 'error');
 
-    const nuevoVenta = prompt(`Nuevo precio de VENTA (CUP) para "${prod.nombre}":`, prod.venta);
-    if (nuevoVenta === null) return;
-    const venta = Number(nuevoVenta);
-    if (isNaN(venta) || venta < 0) return App.toast('Precio de venta inválido', 'error');
+    // Pedir precios uno por uno
+    const precios = [];
+    const actuales = prod.precios || [];
 
-    const nuevoUSD = prompt(`Nuevo precio de VENTA (USD) para "${prod.nombre}":`, prod.precioUSD || 0);
-    if (nuevoUSD === null) return;
-    const precioUSD = Number(nuevoUSD);
-    if (isNaN(precioUSD) || precioUSD < 0) return App.toast('Precio USD inválido', 'error');
+    // Cantidad de precios a editar
+    const cantInput = prompt(
+      `¿Cuántos precios de venta quieres configurar? (actualmente ${actuales.length})`,
+      actuales.length
+    );
+    if (cantInput === null) return;
+    const cant = Number(cantInput);
+    if (isNaN(cant) || cant < 1) return App.toast('Debe haber al menos 1 precio', 'error');
 
-    DB.updateProducto(id, { costo, venta, precioUSD });
+    for (let i = 0; i < cant; i++) {
+      const actual = actuales[i] || { valor: 0, moneda: 'CUP' };
+      const valorInput = prompt(
+        `Precio #${i + 1} — valor (${actual.moneda}):`,
+        actual.valor
+      );
+      if (valorInput === null) return;
+      const valor = Number(valorInput);
+      if (isNaN(valor) || valor <= 0) return App.toast('Valor inválido', 'error');
+
+      const monedaInput = prompt(
+        `Moneda para el precio #${i + 1} ("CUP" o "USD"):`,
+        actual.moneda
+      );
+      if (monedaInput === null) return;
+      const moneda = monedaInput.toUpperCase() === 'USD' ? 'USD' : 'CUP';
+
+      precios.push({ valor, moneda });
+    }
+
+    DB.updateProducto(id, { costo, precios });
     App.toast('Precios actualizados', 'success');
     render();
     window.Dashboard?.render();
@@ -188,18 +309,33 @@ const Productos = (() => {
     );
 
     tbody.innerHTML = ordenados.map(p => {
-      const ganancia = p.venta - p.costo;
-      const margen = p.costo > 0 ? (ganancia / p.costo) * 100 : (p.venta > 0 ? 100 : 0);
+      // Imagen
+      const imgHtml = p.imagen
+        ? `<img src="${p.imagen}" alt="${App.escapeHtml(p.nombre)}" class="prod-thumb">`
+        : `<div class="prod-thumb-placeholder">📦</div>`;
+
+      // Precios
+      const preciosHtml = (p.precios || []).map(pr => `
+        <span class="precio-item">
+          ${DB.moneyMoneda(pr.valor, pr.moneda)}
+          <span class="moneda ${pr.moneda === 'USD' ? 'usd' : 'cup'}">${pr.moneda}</span>
+        </span>
+      `).join('');
+
+      // Ganancia y margen (basado en el precio principal en CUP)
+      const precioCUP = DB.getPrecioPrincipalCUP(p);
+      const ganancia = precioCUP - p.costo;
+      const margen = p.costo > 0 ? (ganancia / p.costo) * 100 : (precioCUP > 0 ? 100 : 0);
+
       const sinStock = p.stock === 0;
       const stockBajo = p.stock > 0 && p.stock <= 3;
-      const usdText = p.precioUSD > 0 ? DB.usd(p.precioUSD) : '—';
 
       return `
         <tr>
+          <td>${imgHtml}</td>
           <td>${App.escapeHtml(p.nombre)}</td>
           <td>${DB.money(p.costo)}</td>
-          <td>${DB.money(p.venta)}</td>
-          <td>${usdText}</td>
+          <td><div class="precios-lista">${preciosHtml}</div></td>
           <td class="${ganancia < 0 ? 'money-red' : 'money'}">${DB.money(ganancia)}</td>
           <td class="${margen < 0 ? 'money-red' : ''}">${margen.toFixed(1)}%</td>
           <td>
