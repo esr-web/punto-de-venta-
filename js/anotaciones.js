@@ -9,7 +9,6 @@ const Anotaciones = (() => {
     $('#form-anotacion')?.addEventListener('submit', onAgregarAnotacion);
   }
 
-  // -------- Agregar anotación --------
   function onAgregarAnotacion(e) {
     e.preventDefault();
 
@@ -28,14 +27,12 @@ const Anotaciones = (() => {
     }
   }
 
-  // -------- Marcar / desmarcar --------
   function toggleCompletada(id) {
     const nota = DB.toggleAnotacion(id);
     if (!nota) return;
     render();
   }
 
-  // -------- Eliminar --------
   function eliminarAnotacion(id) {
     const ok = App.confirmar('¿Eliminar esta anotación?');
     if (!ok) return;
@@ -44,7 +41,6 @@ const Anotaciones = (() => {
     render();
   }
 
-  // -------- Formatear fecha corta --------
   function fechaCorta(iso) {
     if (!iso) return '';
     try {
@@ -58,7 +54,6 @@ const Anotaciones = (() => {
     }
   }
 
-  // -------- HTML de una nota --------
   function renderNota(nota) {
     return `
       <li class="anotacion-item ${nota.completada ? 'completada' : ''}" data-id="${nota.id}">
@@ -78,7 +73,6 @@ const Anotaciones = (() => {
     `;
   }
 
-  // -------- Render --------
   function render() {
     const listaPend = $('#lista-anotaciones-pendientes');
     const listaComp = $('#lista-anotaciones-completadas');
