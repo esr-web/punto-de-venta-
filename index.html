@@ -109,9 +109,9 @@
         <div class="table-wrapper">
           <table id="tabla-ultimas-ventas" class="tabla">
             <thead>
-              <tr><th>Fecha</th><th>Punto</th><th>Dependiente</th><th>Total</th></tr>
+              <tr><th>#</th><th>Fecha</th><th>Punto</th><th>Dependiente</th><th>Total</th></tr>
             </thead>
-            <tbody><tr><td colspan="4" class="empty">Sin ventas registradas</td></tr></tbody>
+            <tbody><tr><td colspan="5" class="empty">Sin ventas registradas</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -126,9 +126,15 @@
         <form id="form-producto" class="form-grid">
           <input type="text" id="prod-nombre" placeholder="Nombre del producto" required>
           <input type="number" id="prod-costo" placeholder="Precio costo (CUP)" step="0.01" min="0" required>
-          <input type="number" id="prod-venta" placeholder="Precio venta (CUP)" step="0.01" min="0" required>
-          <input type="number" id="prod-usd" placeholder="Precio venta (USD)" step="0.01" min="0">
+          <input type="number" id="prod-venta" placeholder="Precio venta principal (CUP)" step="0.01" min="0" required>
           <input type="number" id="prod-stock" placeholder="Stock inicial" step="1" min="0" required>
+
+          <label class="file-input-label" for="prod-imagen">
+            📷 Seleccionar imagen (opcional)
+          </label>
+          <input type="file" id="prod-imagen" accept="image/*" hidden>
+          <div id="prod-imagen-preview" class="imagen-preview"></div>
+
           <div class="ganancia-preview">
             <span>Ganancia: <strong id="prod-ganancia-valor">$0.00</strong></span>
             <span>Margen: <strong id="prod-ganancia-pct">0%</strong></span>
@@ -137,7 +143,6 @@
         </form>
       </div>
 
-      <!-- Filtros colapsables -->
       <div class="card filter-card">
         <button class="filter-toggle" data-target="productos-filtros">
           <span>🔍 Filtros</span>
@@ -163,8 +168,8 @@
           <table id="tabla-productos" class="tabla">
             <thead>
               <tr>
-                <th>Producto</th><th>Costo</th><th>Venta CUP</th>
-                <th>Venta USD</th><th>Ganancia</th><th>%</th><th>Stock</th><th>Acciones</th>
+                <th>Img</th><th>Producto</th><th>Costo</th><th>Precios</th>
+                <th>Ganancia</th><th>%</th><th>Stock</th><th>Acciones</th>
               </tr>
             </thead>
             <tbody><tr><td colspan="8" class="empty">Sin productos</td></tr></tbody>
@@ -202,7 +207,7 @@
         <div class="table-wrapper">
           <table id="tabla-carrito" class="tabla">
             <thead>
-              <tr><th>Producto</th><th>Cant.</th><th>P. Venta</th><th>Subtotal</th><th></th></tr>
+              <tr><th>Producto</th><th>Precio</th><th>Cant.</th><th>Subtotal</th><th></th></tr>
             </thead>
             <tbody><tr><td colspan="5" class="empty">Carrito vacío</td></tr></tbody>
           </table>
@@ -256,7 +261,7 @@
         </div>
       </div>
 
-      <!-- Tarjetas de ventas (grid) -->
+      <!-- Tarjetas de ventas -->
       <div id="registro-cards" class="registro-cards">
         <p class="empty">Sin ventas</p>
       </div>
@@ -288,13 +293,8 @@
 
       <div class="card">
         <h3 class="card-title">📋 Conteos guardados</h3>
-        <div class="table-wrapper">
-          <table id="tabla-conteos" class="tabla">
-            <thead>
-              <tr><th>Fecha</th><th>Punto</th><th>Total</th><th>Acciones</th></tr>
-            </thead>
-            <tbody><tr><td colspan="4" class="empty">Sin conteos</td></tr></tbody>
-          </table>
+        <div id="conteos-cards" class="conteos-cards">
+          <p class="empty">Sin conteos</p>
         </div>
       </div>
 
@@ -412,7 +412,6 @@
         <button class="config-tab" data-config-tab="dependientes">👤 Dependientes</button>
       </div>
 
-      <!-- TAB: PUNTOS -->
       <div id="config-tab-puntos" class="config-panel active">
         <div class="card">
           <h3 class="card-title">➕ Crear nuevo punto</h3>
@@ -430,7 +429,6 @@
         </div>
       </div>
 
-      <!-- TAB: DEPENDIENTES -->
       <div id="config-tab-dependientes" class="config-panel">
         <div class="card">
           <h3 class="card-title">➕ Agregar dependiente</h3>
