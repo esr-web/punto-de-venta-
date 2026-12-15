@@ -125,8 +125,9 @@
         <h3 class="card-title">➕ Agregar producto</h3>
         <form id="form-producto" class="form-grid">
           <input type="text" id="prod-nombre" placeholder="Nombre del producto" required>
-          <input type="number" id="prod-costo" placeholder="Precio costo" step="0.01" min="0" required>
-          <input type="number" id="prod-venta" placeholder="Precio venta" step="0.01" min="0" required>
+          <input type="number" id="prod-costo" placeholder="Precio costo (CUP)" step="0.01" min="0" required>
+          <input type="number" id="prod-venta" placeholder="Precio venta (CUP)" step="0.01" min="0" required>
+          <input type="number" id="prod-usd" placeholder="Precio venta (USD)" step="0.01" min="0">
           <input type="number" id="prod-stock" placeholder="Stock inicial" step="1" min="0" required>
           <div class="ganancia-preview">
             <span>Ganancia: <strong id="prod-ganancia-valor">$0.00</strong></span>
@@ -162,11 +163,11 @@
           <table id="tabla-productos" class="tabla">
             <thead>
               <tr>
-                <th>Producto</th><th>Costo</th><th>Venta</th>
-                <th>Ganancia</th><th>%</th><th>Stock</th><th>Acciones</th>
+                <th>Producto</th><th>Costo</th><th>Venta CUP</th>
+                <th>Venta USD</th><th>Ganancia</th><th>%</th><th>Stock</th><th>Acciones</th>
               </tr>
             </thead>
-            <tbody><tr><td colspan="7" class="empty">Sin productos</td></tr></tbody>
+            <tbody><tr><td colspan="8" class="empty">Sin productos</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -190,13 +191,9 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title">➕ Agregar producto</h3>
-        <div class="form-grid-2">
-          <select id="venta-producto-select"></select>
-          <div class="inline-group">
-            <input type="number" id="venta-cantidad" placeholder="Cant." min="1" value="1">
-            <button id="btn-agregar-a-venta" class="btn btn-primary">Agregar</button>
-          </div>
+        <h3 class="card-title">🛍️ Productos disponibles</h3>
+        <div id="ventas-productos-lista" class="ventas-productos-lista">
+          <p class="empty">Sin productos con stock</p>
         </div>
       </div>
 
@@ -243,29 +240,25 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="table-wrapper">
-          <table id="tabla-registro" class="tabla">
-            <thead>
-              <tr><th>ID</th><th>Fecha</th><th>Punto</th><th>Dependiente</th><th>Items</th><th>Total</th><th>Ganancia</th><th></th></tr>
-            </thead>
-            <tbody><tr><td colspan="8" class="empty">Sin ventas</td></tr></tbody>
-          </table>
+      <!-- Tarjeta resumen filtrado -->
+      <div class="card registro-resumen">
+        <div class="resumen-item">
+          <span class="resumen-label">Ventas</span>
+          <span class="resumen-valor" id="registro-resumen-count">0</span>
         </div>
-        <div class="totales-venta">
-          <div>Total filtrado: <strong id="registro-total">$0.00</strong></div>
-          <div>Ganancia filtrada: <strong id="registro-ganancia">$0.00</strong></div>
+        <div class="resumen-item">
+          <span class="resumen-label">Total</span>
+          <span class="resumen-valor money" id="registro-total">$0.00</span>
+        </div>
+        <div class="resumen-item">
+          <span class="resumen-label">Ganancia</span>
+          <span class="resumen-valor money" id="registro-ganancia">$0.00</span>
         </div>
       </div>
 
-      <div id="modal-detalle" class="modal">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h3>Detalle de Venta</h3>
-            <button class="close-modal" id="cerrar-modal-detalle">×</button>
-          </div>
-          <div id="detalle-venta-contenido" class="modal-body"></div>
-        </div>
+      <!-- Tarjetas de ventas (grid) -->
+      <div id="registro-cards" class="registro-cards">
+        <p class="empty">Sin ventas</p>
       </div>
     </section>
 
@@ -285,11 +278,6 @@
         <div id="billetes-container" class="denominaciones"></div>
       </div>
 
-      <div class="card">
-        <h3 class="card-title">🪙 Monedas</h3>
-        <div id="monedas-container" class="denominaciones"></div>
-      </div>
-
       <div class="card card-total">
         <div class="gran-total">Total: <strong id="efectivo-total">$0.00</strong></div>
         <div class="btn-row">
@@ -307,6 +295,16 @@
             </thead>
             <tbody><tr><td colspan="4" class="empty">Sin conteos</td></tr></tbody>
           </table>
+        </div>
+      </div>
+
+      <div id="modal-detalle-efectivo" class="modal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>Detalle del Conteo</h3>
+            <button class="close-modal" id="cerrar-modal-efectivo">×</button>
+          </div>
+          <div id="detalle-conteo-contenido" class="modal-body"></div>
         </div>
       </div>
     </section>
@@ -409,7 +407,6 @@
     <section id="view-configuracion" class="view">
       <div class="view-header"><h2>⚙️ Configuración</h2></div>
 
-      <!-- Tabs internas -->
       <div class="config-tabs">
         <button class="config-tab active" data-config-tab="puntos">🏬 Puntos de Venta</button>
         <button class="config-tab" data-config-tab="dependientes">👤 Dependientes</button>
@@ -437,6 +434,7 @@
       <div id="config-tab-dependientes" class="config-panel">
         <div class="card">
           <h3 class="card-title">➕ Agregar dependiente</h3>
+          <p class="hint" id="dep-punto-hint"></p>
           <form id="form-dependiente" class="form-grid">
             <input type="text" id="dep-nombre" placeholder="Nombre completo" required>
             <input type="text" id="dep-ci" placeholder="CI (opcional)">
@@ -455,7 +453,7 @@
         </div>
 
         <div class="card">
-          <h3 class="card-title">👥 Lista de dependientes</h3>
+          <h3 class="card-title">👥 Dependientes del punto activo</h3>
           <div class="table-wrapper">
             <table id="tabla-dependientes" class="tabla">
               <thead>
@@ -470,7 +468,7 @@
 
   </main>
 
-  <!-- ==================== BOTTOM NAV (PIE DE PÁGINA) ==================== -->
+  <!-- ==================== BOTTOM NAV ==================== -->
   <nav id="bottom-nav" class="bottom-nav">
     <button class="bottom-nav-btn active" data-view="dashboard" title="Dashboard">
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
