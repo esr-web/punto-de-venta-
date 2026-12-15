@@ -13,7 +13,6 @@ const Dependientes = (() => {
     $('#form-dependiente')?.addEventListener('submit', onAgregarDependiente);
   }
 
-  // -------- Actualizar hint con el punto activo --------
   function actualizarHint() {
     const hint = $('#dep-punto-hint');
     if (!hint) return;
@@ -26,7 +25,6 @@ const Dependientes = (() => {
     hint.textContent = `Los dependientes se crearán en: ${punto.nombre}`;
   }
 
-  // -------- Agregar --------
   function onAgregarDependiente(e) {
     e.preventDefault();
 
@@ -61,7 +59,6 @@ const Dependientes = (() => {
     }
   }
 
-  // -------- Eliminar --------
   function eliminarDependiente(id) {
     const dep = DB.data.dependientes.find(d => d.id === id);
     if (!dep) return;
@@ -83,7 +80,6 @@ const Dependientes = (() => {
     window.Puntos?.render();
   }
 
-  // -------- Editar --------
   function editarDependiente(id) {
     const dep = DB.data.dependientes.find(d => d.id === id);
     if (!dep) return;
@@ -141,7 +137,6 @@ const Dependientes = (() => {
     window.Salarios?.render();
   }
 
-  // -------- Render --------
   function render() {
     actualizarHint();
 
@@ -198,7 +193,7 @@ window.Dependientes = Dependientes;
 
 
 /* ============================================================
-   MÓDULO: Salarios (cálculo por rango de fechas, punto activo)
+   MÓDULO: Salarios (cálculo por rango, punto activo)
    ============================================================ */
 const Salarios = (() => {
   const $ = (s) => document.querySelector(s);
