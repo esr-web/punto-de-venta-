@@ -40,7 +40,7 @@ const Puntos = (() => {
     if (!punto) return;
 
     const ok = App.confirmar(
-      `¿Eliminar "${punto.nombre}"?\nSe borrarán sus productos, ventas y conteos asociados.`
+      `¿Eliminar "${punto.nombre}"?\nSe borrarán sus productos, ventas, dependientes y conteos asociados.`
     );
     if (!ok) return;
 
@@ -66,13 +66,14 @@ const Puntos = (() => {
       const esActivo = p.id === activoId;
       const numProd = DB.data.productos.filter(x => x.puntoId === p.id).length;
       const numVentas = DB.data.ventas.filter(x => x.puntoId === p.id).length;
+      const numDeps = DB.data.dependientes.filter(x => x.puntoId === p.id).length;
 
       return `
         <div class="punto-card ${esActivo ? 'activo' : ''}">
           <h4>${App.escapeHtml(p.nombre)} ${esActivo ? '✅' : ''}</h4>
           ${p.direccion ? `<p>📍 ${App.escapeHtml(p.direccion)}</p>` : ''}
           ${p.telefono ? `<p>📞 ${App.escapeHtml(p.telefono)}</p>` : ''}
-          <p>📦 ${numProd} productos · 🛒 ${numVentas} ventas</p>
+          <p>📦 ${numProd} productos · 🛒 ${numVentas} ventas · 👤 ${numDeps} depend.</p>
           <div class="punto-actions">
             ${!esActivo
               ? `<button class="btn btn-primary btn-mini" data-activar="${p.id}">Activar</button>`
