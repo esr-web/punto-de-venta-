@@ -1,5 +1,6 @@
 /* ============================================================
-   DEPENDIENTES.JS - Dependientes + Cálculo de salarios
+   DEPENDIENTES.JS - Dependientes (por punto de venta)
+   + Cálculo de salarios por rango de fechas
    ============================================================ */
 
 /* ============================================================
@@ -12,9 +13,26 @@ const Dependientes = (() => {
     $('#form-dependiente')?.addEventListener('submit', onAgregarDependiente);
   }
 
+  // -------- Actualizar hint con el punto activo --------
+  function actualizarHint() {
+    const hint = $('#dep-punto-hint');
+    if (!hint) return;
+
+    if (!DB.data.puntoActivo) {
+      hint.textContent = '⚠️ Primero crea o activa un punto de venta';
+      return;
+    }
+    const punto = DB.getPuntoActivo();
+    hint.textContent = `Los dependientes se crearán en: ${punto.nombre}`;
+  }
+
   // -------- Agregar --------
   function onAgregarDependiente(e) {
     e.preventDefault();
+
+    if (!DB.data.puntoActivo) {
+      return App.toast('Primero activa un punto de venta', 'error');
+    }
 
     const nombre = $('#dep-nombre').value.trim();
     const ci = $('#dep-ci').value.trim();
@@ -37,6 +55,7 @@ const Dependientes = (() => {
       window.Ventas?.render();
       window.Registro?.render();
       window.Salarios?.render();
+      window.Puntos?.render();
     } catch (err) {
       App.toast(err.message || 'Error al agregar dependiente', 'error');
     }
@@ -47,7 +66,6 @@ const Dependientes = (() => {
     const dep = DB.data.dependientes.find(d => d.id === id);
     if (!dep) return;
 
-    // Verificar si tiene ventas asociadas
     const ventasAsociadas = DB.data.ventas.filter(v => v.dependienteId === id).length;
     let msg = `¿Eliminar al dependiente "${dep.nombre}"?`;
     if (ventasAsociadas > 0) {
@@ -62,6 +80,7 @@ const Dependientes = (() => {
     window.Ventas?.render();
     window.Registro?.render();
     window.Salarios?.render();
+    window.Puntos?.render();
   }
 
   // -------- Editar --------
@@ -105,7 +124,6 @@ const Dependientes = (() => {
       return App.toast('Período inválido (usa "dia" o "mes")', 'error');
     }
 
-    // Actualizar
     Object.assign(dep, {
       nombre: nombre.trim(),
       ci: ci.trim(),
@@ -125,13 +143,20 @@ const Dependientes = (() => {
 
   // -------- Render --------
   function render() {
+    actualizarHint();
+
     const tbody = $('#tabla-dependientes tbody');
     if (!tbody) return;
+
+    if (!DB.data.puntoActivo) {
+      tbody.innerHTML = `<tr><td colspan="5" class="empty">Activa un punto de venta primero</td></tr>`;
+      return;
+    }
 
     const deps = DB.getDependientes();
 
     if (!deps.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="empty">Sin dependientes. Agrega uno arriba ☝️</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="empty">Sin dependientes en este punto. Agrega uno arriba ☝️</td></tr>`;
       return;
     }
 
@@ -173,7 +198,7 @@ window.Dependientes = Dependientes;
 
 
 /* ============================================================
-   MÓDULO: Salarios (cálculo por rango de fechas)
+   MÓDULO: Salarios (cálculo por rango de fechas, punto activo)
    ============================================================ */
 const Salarios = (() => {
   const $ = (s) => document.querySelector(s);
@@ -181,7 +206,6 @@ const Salarios = (() => {
   function init() {
     $('#btn-calcular-salarios')?.addEventListener('click', render);
 
-    // Por defecto: rango del mes actual
     const hoy = new Date();
     const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
     const fechaDesde = $('#sal-fecha-desde');
@@ -194,7 +218,6 @@ const Salarios = (() => {
     }
   }
 
-  // Contar días entre dos fechas (inclusive)
   function diasEntre(desde, hasta) {
     if (!desde || !hasta) return 1;
     const d1 = new Date(desde + 'T00:00:00');
@@ -204,13 +227,11 @@ const Salarios = (() => {
     return Math.floor(ms / (1000 * 60 * 60 * 24)) + 1;
   }
 
-  // Contar meses entre dos fechas (aproximado por días/30)
   function mesesEntre(desde, hasta) {
     const dias = diasEntre(desde, hasta);
     return Math.max(dias / 30, 0);
   }
 
-  // Calcular salario de un dependiente
   function calcularSalario(dep, ventas, desde, hasta) {
     const ventasDep = ventas.filter(v => v.dependienteId === dep.id);
     const totalVentas = ventasDep.reduce((s, v) => s + v.total, 0);
@@ -219,17 +240,11 @@ const Salarios = (() => {
 
     if (dep.salarioTipo === 'porcentaje') {
       salario = totalVentas * (dep.salarioValor / 100);
-      // Si el período es "mes", el % ya es sobre ventas del rango elegido
-      // (no multiplicamos por meses, porque el % se aplica sobre ventas reales del rango)
     } else {
-      // Salario por cantidad fija
       if (dep.salarioPeriodo === 'dia') {
-        // Cantidad fija × días trabajados
-        // Consideramos "días trabajados" los días únicos con ventas
         const diasUnicos = new Set(ventasDep.map(v => v.fecha)).size;
         salario = dep.salarioValor * diasUnicos;
       } else {
-        // Cantidad fija × meses del rango
         const meses = mesesEntre(desde, hasta);
         salario = dep.salarioValor * meses;
       }
@@ -243,9 +258,7 @@ const Salarios = (() => {
     };
   }
 
-  // -------- Render --------
   function render() {
-    // Actualizar selector de dependientes
     const selDep = $('#sal-dependiente');
     if (selDep) {
       const deps = DB.getDependientes();
@@ -258,16 +271,19 @@ const Salarios = (() => {
     const tbody = $('#tabla-salarios tbody');
     if (!tbody) return;
 
+    if (!DB.data.puntoActivo) {
+      tbody.innerHTML = `<tr><td colspan="4" class="empty">Activa un punto de venta</td></tr>`;
+      return;
+    }
+
     const desde = $('#sal-fecha-desde')?.value || '';
     const hasta = $('#sal-fecha-hasta')?.value || '';
     const depFiltro = $('#sal-dependiente')?.value || '';
 
-    // Filtrar ventas por rango de fechas (solo punto activo)
     let ventas = DB.getVentas();
     if (desde) ventas = ventas.filter(v => v.fecha >= desde);
     if (hasta) ventas = ventas.filter(v => v.fecha <= hasta);
 
-    // Dependientes a mostrar
     let deps = DB.getDependientes();
     if (depFiltro) deps = deps.filter(d => d.id === depFiltro);
 
@@ -276,10 +292,7 @@ const Salarios = (() => {
       return;
     }
 
-    // Calcular
     const resultados = deps.map(dep => calcularSalario(dep, ventas, desde, hasta));
-
-    // Ordenar por nombre
     resultados.sort((a, b) => a.dep.nombre.localeCompare(b.dep.nombre, 'es'));
 
     tbody.innerHTML = resultados.map(r => {
@@ -297,7 +310,6 @@ const Salarios = (() => {
       `;
     }).join('');
 
-    // Fila total
     const totalSalarios = resultados.reduce((s, r) => s + r.salario, 0);
     tbody.innerHTML += `
       <tr style="background:var(--bg-3);font-weight:700">
