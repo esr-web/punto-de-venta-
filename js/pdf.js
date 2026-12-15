@@ -512,4 +512,4 @@ const Reportes = (() => {
   return { init, render };
 })();
 
-window.Reportes = Reportes;
+window.Reportes = Reportes; 
