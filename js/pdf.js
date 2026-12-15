@@ -5,7 +5,6 @@
 const Reportes = (() => {
   const $ = (s) => document.querySelector(s);
 
-  // Estado de jsPDF
   let jsPDFListo = false;
   let cargando = false;
 
@@ -14,7 +13,6 @@ const Reportes = (() => {
     return new Promise((resolve, reject) => {
       if (jsPDFListo && window.jspdf) return resolve(window.jspdf.jsPDF);
       if (cargando) {
-        // Esperar a que termine
         const check = setInterval(() => {
           if (jsPDFListo && window.jspdf) {
             clearInterval(check);
@@ -46,7 +44,7 @@ const Reportes = (() => {
     });
   }
 
-  // -------- Utilidades de PDF --------
+  // -------- Crear documento con header --------
   function crearDoc(titulo) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -54,7 +52,6 @@ const Reportes = (() => {
     const punto = DB.getPuntoActivo();
     const fechaGen = new Date().toLocaleString('es-ES');
 
-    // Header
     doc.setFillColor(15, 23, 42);
     doc.rect(0, 0, 210, 26, 'F');
     doc.setTextColor(255, 255, 255);
@@ -72,14 +69,13 @@ const Reportes = (() => {
     return doc;
   }
 
-  // Dibuja una tabla manualmente
+  // -------- Dibujar tabla --------
   function dibujarTabla(doc, columnas, filas, yInicial, opciones = {}) {
     const margen = 14;
     const anchoTotal = 210 - margen * 2;
     const yInicio = yInicial || 36;
     let y = yInicio;
 
-    // Anchos por columna (pesos)
     const totalPeso = columnas.reduce((s, c) => s + (c.w || 1), 0);
     const anchos = columnas.map(c => (anchoTotal * (c.w || 1)) / totalPeso);
 
@@ -101,13 +97,10 @@ const Reportes = (() => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
 
-    // Filas
     filas.forEach((fila, idx) => {
-      // Salto de página
       if (y > 280) {
         doc.addPage();
         y = 20;
-        // Repetir encabezado
         doc.setFillColor(59, 130, 246);
         doc.rect(margen, y, anchoTotal, 8, 'F');
         doc.setTextColor(255, 255, 255);
@@ -124,7 +117,6 @@ const Reportes = (() => {
         doc.setFontSize(8.5);
       }
 
-      // Fondo alterno
       if (idx % 2 === 0) {
         doc.setFillColor(245, 247, 250);
         doc.rect(margen, y, anchoTotal, 7, 'F');
@@ -140,7 +132,6 @@ const Reportes = (() => {
         xx += anchos[i];
       });
 
-      // Línea inferior
       doc.setDrawColor(220, 225, 230);
       doc.line(margen, y + 7, margen + anchoTotal, y + 7);
 
@@ -150,7 +141,7 @@ const Reportes = (() => {
     return y + 6;
   }
 
-  // -------- Generadores por tipo --------
+  // -------- Reporte Productos --------
   function reporteProductos() {
     const prods = DB.getProductos();
     if (!prods.length) return App.toast('Sin productos para exportar', 'error');
@@ -158,7 +149,6 @@ const Reportes = (() => {
     const doc = crearDoc('Inventario de Productos');
     let y = 34;
 
-    // Resumen
     const totalCosto = prods.reduce((s, p) => s + p.costo * p.stock, 0);
     const totalVenta = prods.reduce((s, p) => s + p.venta * p.stock, 0);
     const totalGanancia = totalVenta - totalCosto;
@@ -173,16 +163,17 @@ const Reportes = (() => {
     doc.text(`Valor potencial de venta: $${totalVenta.toFixed(2)}`, 14, y); y += 5;
     doc.text(`Ganancia potencial: $${totalGanancia.toFixed(2)}`, 14, y); y += 8;
 
-    // Tabla
     const filas = prods
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
       .map(p => {
         const gan = p.venta - p.costo;
         const marg = p.costo > 0 ? (gan / p.costo) * 100 : 0;
+        const usd = p.precioUSD > 0 ? `$${p.precioUSD.toFixed(2)}` : '—';
         return [
           p.nombre,
           `$${p.costo.toFixed(2)}`,
           `$${p.venta.toFixed(2)}`,
+          usd,
           `$${gan.toFixed(2)}`,
           `${marg.toFixed(1)}%`,
           String(p.stock)
@@ -191,16 +182,18 @@ const Reportes = (() => {
 
     dibujarTabla(doc, [
       { label: 'Producto', w: 3 },
-      { label: 'Costo', w: 1.4, align: 'right' },
-      { label: 'Venta', w: 1.4, align: 'right' },
-      { label: 'Ganancia', w: 1.4, align: 'right' },
-      { label: '%', w: 1, align: 'right' },
-      { label: 'Stock', w: 1, align: 'right' }
+      { label: 'Costo', w: 1.3, align: 'right' },
+      { label: 'Venta', w: 1.3, align: 'right' },
+      { label: 'USD', w: 1.2, align: 'right' },
+      { label: 'Ganancia', w: 1.3, align: 'right' },
+      { label: '%', w: 0.9, align: 'right' },
+      { label: 'Stock', w: 0.9, align: 'right' }
     ], filas, y);
 
     return doc;
   }
 
+  // -------- Reporte Ventas --------
   function reporteVentas() {
     const desde = $('#pdf-fecha-desde')?.value || '';
     const hasta = $('#pdf-fecha-hasta')?.value || '';
@@ -215,7 +208,6 @@ const Reportes = (() => {
     const doc = crearDoc('Registro de Ventas');
     let y = 34;
 
-    // Resumen
     const total = ventas.reduce((s, v) => s + v.total, 0);
     const ganancia = ventas.reduce((s, v) => s + v.ganancia, 0);
     const items = ventas.reduce((s, v) => s + v.items.reduce((a, i) => a + i.cantidad, 0), 0);
@@ -230,7 +222,6 @@ const Reportes = (() => {
     doc.text(`Total vendido: $${total.toFixed(2)}`, 14, y); y += 5;
     doc.text(`Ganancia: $${ganancia.toFixed(2)}`, 14, y); y += 8;
 
-    // Tabla
     const filas = ventas.map(v => {
       const dep = DB.data.dependientes.find(d => d.id === v.dependienteId);
       const cantItems = v.items.reduce((a, i) => a + i.cantidad, 0);
@@ -254,6 +245,7 @@ const Reportes = (() => {
     return doc;
   }
 
+  // -------- Reporte Efectivo --------
   function reporteEfectivo() {
     const conteos = DB.getConteos()
       .sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -275,20 +267,19 @@ const Reportes = (() => {
     const filas = conteos.map(c => [
       c.fecha,
       `$${c.total.toFixed(2)}`,
-      String(Object.values(c.billetes || {}).reduce((s, n) => s + n, 0)),
-      String(Object.values(c.monedas || {}).reduce((s, n) => s + n, 0))
+      String(Object.values(c.billetes || {}).reduce((s, n) => s + n, 0))
     ]);
 
     dibujarTabla(doc, [
       { label: 'Fecha', w: 2 },
       { label: 'Total', w: 2, align: 'right' },
-      { label: 'Billetes', w: 1.5, align: 'right' },
-      { label: 'Monedas', w: 1.5, align: 'right' }
+      { label: 'Billetes', w: 1.5, align: 'right' }
     ], filas, y);
 
     return doc;
   }
 
+  // -------- Reporte Dependientes --------
   function reporteDependientes() {
     const deps = DB.getDependientes();
     if (!deps.length) return App.toast('Sin dependientes para exportar', 'error');
@@ -315,6 +306,7 @@ const Reportes = (() => {
     return doc;
   }
 
+  // -------- Reporte Salarios --------
   function reporteSalarios() {
     const desde = $('#pdf-fecha-desde')?.value || '';
     const hasta = $('#pdf-fecha-hasta')?.value || '';
@@ -333,7 +325,6 @@ const Reportes = (() => {
     doc.setFont('helvetica', 'normal');
     doc.text(`Rango: ${desde || 'inicio'} → ${hasta || 'hoy'}`, 14, y); y += 8;
 
-    // Calcular (misma lógica que Salarios)
     const diasEntre = (d1, d2) => {
       if (!d1 || !d2) return 1;
       const a = new Date(d1 + 'T00:00:00');
@@ -391,13 +382,13 @@ const Reportes = (() => {
     return doc;
   }
 
+  // -------- Reporte Completo --------
   function reporteCompleto() {
     const punto = DB.getPuntoActivo();
     if (!punto) return App.toast('Activa un punto de venta', 'error');
 
     const doc = crearDoc('Reporte Completo');
 
-    // Página 1: Portada
     let y = 50;
     doc.setFontSize(18);
     doc.setFont('helvetica', 'bold');
@@ -414,7 +405,6 @@ const Reportes = (() => {
     doc.text(`Generado: ${new Date().toLocaleString('es-ES')}`, 105, y, { align: 'center' });
     y += 20;
 
-    // Resumen general
     const prod = DB.getProductos();
     const ventas = DB.getVentas();
     const conteos = DB.getConteos();
@@ -437,16 +427,6 @@ const Reportes = (() => {
     doc.text(`Dependientes: ${deps.length}`, 14, y); y += 6;
     doc.text(`Anotaciones: ${notas.length}`, 14, y);
 
-    // Añadir los otros reportes como páginas adicionales
-    const reportes = [
-      () => { doc.addPage(); const d = reporteProductos(); return d; },
-      () => { doc.addPage(); return reporteVentas(); },
-      () => { doc.addPage(); return reporteEfectivo(); },
-      () => { doc.addPage(); return reporteSalarios(); }
-    ];
-
-    // Para el completo, en vez de rehacer los sub-reportes (que crean docs nuevos),
-    // añadimos secciones resumidas. Simplificamos: solo agregamos tabla de productos y ventas.
     doc.addPage();
     let y2 = 20;
     doc.setFontSize(14);
@@ -506,7 +486,7 @@ const Reportes = (() => {
         default: throw new Error('Tipo de reporte desconocido');
       }
 
-      if (!doc) return; // validación falló
+      if (!doc) return;
 
       const fecha = new Date().toISOString().slice(0, 10);
       doc.save(`${nombre}_${fecha}.pdf`);
@@ -518,9 +498,8 @@ const Reportes = (() => {
     }
   }
 
-  // -------- Render (sin contenido dinámico) --------
   function render() {
-    // No necesita render dinámico, solo los botones ya existen
+    // Sin render dinámico
   }
 
   return { init, render };
