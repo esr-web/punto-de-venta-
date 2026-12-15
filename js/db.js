@@ -1,20 +1,21 @@
 /* ============================================================
    DB.JS - Base de datos local con localStorage
+   Soporta: multi-punto, multi-precio, USD, dependientes por punto
    ============================================================ */
 
 const DB = (() => {
-  const STORAGE_KEY = 'puntoVentaDB_v1';
+  const STORAGE_KEY = 'puntoVentaDB_v2';
 
   // Estructura inicial de la base de datos
   const defaultData = () => ({
     puntos: [],          // { id, nombre, direccion, telefono, creado }
     puntoActivo: null,   // id del punto activo
-    productos: [],       // { id, nombre, costo, venta, stock, creado }
-    ventas: [],          // { id, fecha, puntoId, dependienteId, items: [{productoId, nombre, cantidad, precioVenta, precioCosto}], total, ganancia, creado }
-    conteos: [],         // { id, fecha, puntoId, billetes: {}, monedas: {}, total, creado }
-    dependientes: [],    // { id, nombre, ci, telefono, salarioTipo, salarioValor, salarioPeriodo, creado }
+    productos: [],       // { id, puntoId, nombre, costo, venta, precioUSD, precios:[], stock, creado }
+    ventas: [],          // { id, fecha, puntoId, dependienteId, items:[{productoId, nombre, cantidad, precioVenta, precioCosto, subtotal, ganancia}], total, ganancia, creado }
+    conteos: [],         // { id, fecha, puntoId, billetes:{}, total, creado }
+    dependientes: [],    // { id, puntoId, nombre, ci, telefono, salarioTipo, salarioValor, salarioPeriodo, creado }
     anotaciones: [],     // { id, titulo, descripcion, completada, creado, completado }
-    version: 1
+    version: 2
   });
 
   let data = null;
@@ -28,17 +29,37 @@ const DB = (() => {
         save();
       } else {
         data = JSON.parse(raw);
-        // Asegurar que existan todas las claves (migración básica)
         const def = defaultData();
         Object.keys(def).forEach(k => {
           if (data[k] === undefined) data[k] = def[k];
         });
+        migrar();
       }
     } catch (e) {
       console.error('Error cargando DB:', e);
       data = defaultData();
     }
     return data;
+  }
+
+  // -------- Migración desde versiones anteriores --------
+  function migrar() {
+    // Productos: agregar campos nuevos si faltan
+    data.productos.forEach(p => {
+      if (p.precioUSD === undefined) p.precioUSD = 0;
+      if (!Array.isArray(p.precios)) p.precios = [];
+    });
+    // Dependientes: asociar al punto activo si no tienen
+    data.dependientes.forEach(d => {
+      if (!d.puntoId) {
+        // Asignar al primer punto si existe
+        d.puntoId = data.puntos[0]?.id || null;
+      }
+    });
+    // Conteos: quitar monedas si existían
+    data.conteos.forEach(c => {
+      if (c.monedas) delete c.monedas;
+    });
   }
 
   // -------- Guardar en localStorage --------
@@ -61,8 +82,14 @@ const DB = (() => {
     return d.toISOString().slice(0, 10);
   }
 
-  // -------- Formato moneda --------
+  // -------- Formato moneda CUP --------
   function money(n) {
+    const num = Number(n) || 0;
+    return `$${num.toFixed(2)}`;
+  }
+
+  // -------- Formato moneda USD --------
+  function usd(n) {
     const num = Number(n) || 0;
     return `$${num.toFixed(2)}`;
   }
@@ -79,18 +106,31 @@ const DB = (() => {
     }
   }
 
+  // -------- Formato hora --------
+  function formatHora(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  }
+
   // =========================================================
   //  API PÚBLICA
   // =========================================================
   return {
-    // --- Acceso directo ---
     get data() { return data; },
     load,
     save,
     uid,
     hoy,
     money,
+    usd,
     formatFecha,
+    formatHora,
 
     // ============ PUNTOS ============
     getPuntos() { return data.puntos; },
@@ -111,10 +151,10 @@ const DB = (() => {
 
     deletePunto(id) {
       data.puntos = data.puntos.filter(p => p.id !== id);
-      // Quitar productos y ventas asociadas al punto
       data.productos = data.productos.filter(p => p.puntoId !== id);
       data.ventas = data.ventas.filter(v => v.puntoId !== id);
       data.conteos = data.conteos.filter(c => c.puntoId !== id);
+      data.dependientes = data.dependientes.filter(d => d.puntoId !== id);
       if (data.puntoActivo === id) {
         data.puntoActivo = data.puntos.length ? data.puntos[0].id : null;
       }
@@ -132,13 +172,12 @@ const DB = (() => {
 
     // ============ PRODUCTOS ============
     getProductos() {
-      // Solo productos del punto activo
       return data.productos.filter(p => p.puntoId === data.puntoActivo);
     },
 
     getAllProductos() { return data.productos; },
 
-    addProducto({ nombre, costo, venta, stock }) {
+    addProducto({ nombre, costo, venta, precioUSD = 0, precios = [], stock }) {
       if (!data.puntoActivo) throw new Error('No hay punto activo');
       const producto = {
         id: uid('prod'),
@@ -146,6 +185,8 @@ const DB = (() => {
         nombre: nombre.trim(),
         costo: Number(costo) || 0,
         venta: Number(venta) || 0,
+        precioUSD: Number(precioUSD) || 0,
+        precios: Array.isArray(precios) ? precios.map(Number).filter(n => !isNaN(n) && n > 0) : [],
         stock: Number(stock) || 0,
         creado: new Date().toISOString()
       };
@@ -187,7 +228,8 @@ const DB = (() => {
         if (cant <= 0) throw new Error('Cantidad inválida');
         if (prod.stock < cant) throw new Error(`Stock insuficiente de "${prod.nombre}"`);
 
-        const precioVenta = prod.venta;
+        // Precio elegido (puede venir del item o usar el precio venta por defecto)
+        const precioVenta = it.precioVenta !== undefined ? Number(it.precioVenta) : prod.venta;
         const precioCosto = prod.costo;
         const subtotal = precioVenta * cant;
         const gananciaItem = (precioVenta - precioCosto) * cant;
@@ -206,7 +248,7 @@ const DB = (() => {
         };
       });
 
-      // Descontar del inventario
+      // Descontar stock
       itemsNormalizados.forEach(it => {
         const prod = data.productos.find(p => p.id === it.productoId);
         prod.stock -= it.cantidad;
@@ -231,7 +273,6 @@ const DB = (() => {
     deleteVenta(id) {
       const venta = data.ventas.find(v => v.id === id);
       if (!venta) return;
-      // Devolver stock
       venta.items.forEach(it => {
         const prod = data.productos.find(p => p.id === it.productoId);
         if (prod) prod.stock += it.cantidad;
@@ -240,21 +281,20 @@ const DB = (() => {
       save();
     },
 
-    // ============ CONTEOS DE EFECTIVO ============
+    // ============ CONTEOS ============
     getConteos() {
       return data.conteos.filter(c => c.puntoId === data.puntoActivo);
     },
 
     getAllConteos() { return data.conteos; },
 
-    addConteo({ fecha, billetes, monedas, total }) {
+    addConteo({ fecha, billetes, total }) {
       if (!data.puntoActivo) throw new Error('No hay punto activo');
       const conteo = {
         id: uid('conteo'),
         fecha: fecha || hoy(),
         puntoId: data.puntoActivo,
         billetes: { ...billetes },
-        monedas: { ...monedas },
         total: Number(total) || 0,
         creado: new Date().toISOString()
       };
@@ -268,16 +308,23 @@ const DB = (() => {
       save();
     },
 
-    // ============ DEPENDIENTES ============
-    getDependientes() { return data.dependientes; },
+    // ============ DEPENDIENTES (por punto) ============
+    getDependientes() {
+      // Solo del punto activo
+      return data.dependientes.filter(d => d.puntoId === data.puntoActivo);
+    },
+
+    getAllDependientes() { return data.dependientes; },
 
     getDependiente(id) {
       return data.dependientes.find(d => d.id === id) || null;
     },
 
     addDependiente({ nombre, ci = '', telefono = '', salarioTipo, salarioValor, salarioPeriodo }) {
+      if (!data.puntoActivo) throw new Error('No hay punto activo');
       const dep = {
         id: uid('dep'),
+        puntoId: data.puntoActivo,
         nombre: nombre.trim(),
         ci: ci.trim(),
         telefono: telefono.trim(),
@@ -335,17 +382,16 @@ const DB = (() => {
     importar(json) {
       const parsed = typeof json === 'string' ? JSON.parse(json) : json;
       if (!parsed || typeof parsed !== 'object') throw new Error('Formato inválido');
-      // Validación mínima
       const requeridas = ['puntos', 'productos', 'ventas', 'conteos', 'dependientes'];
       for (const k of requeridas) {
         if (!Array.isArray(parsed[k])) throw new Error(`Datos inválidos: falta "${k}"`);
       }
-      // Completar claves faltantes
       const def = defaultData();
       Object.keys(def).forEach(k => {
         if (parsed[k] === undefined) parsed[k] = def[k];
       });
       data = parsed;
+      migrar();
       save();
       return true;
     },
