@@ -32,7 +32,6 @@ const App = (() => {
       if (!dragging) return;
       touchCurrentY = e.touches[0].clientY;
       const deltaY = touchCurrentY - touchStartY;
-      // Solo hacia abajo
       if (deltaY > 0) {
         toastEl.style.transform = `translateX(-50%) translateY(${deltaY}px)`;
         toastEl.style.opacity = String(Math.max(0, 1 - deltaY / 120));
@@ -45,12 +44,9 @@ const App = (() => {
       toastEl.classList.remove('dragging');
 
       const deltaY = touchCurrentY - touchStartY;
-
       if (deltaY > 60) {
-        // Cerrar completamente (resetear estilos inline)
         cerrarToast();
       } else {
-        // Volver a su sitio (limpiar estilos inline)
         toastEl.style.transform = '';
         toastEl.style.opacity = '';
       }
@@ -65,12 +61,10 @@ const App = (() => {
     });
   }
 
-  // -------- Cerrar toast forzando reset completo --------
   function cerrarToast() {
     const el = toastEl || $('#toast');
     if (!el) return;
     clearTimeout(toastTimer);
-    // Forzar reset de estilos inline
     el.classList.remove('show');
     el.style.transform = '';
     el.style.opacity = '';
@@ -80,7 +74,6 @@ const App = (() => {
     const el = $('#toast');
     if (!el) return;
 
-    // Resetear cualquier estilo inline residual
     el.style.transform = '';
     el.style.opacity = '';
     el.textContent = msg;
@@ -146,6 +139,7 @@ const App = (() => {
     }
   }
 
+  // -------- Selector de punto activo --------
   function actualizarSelectorPunto() {
     const sel = $('#selector-punto-activo');
     if (!sel) return;
@@ -174,6 +168,7 @@ const App = (() => {
     refrescarTodo();
   }
 
+  // -------- Refrescar todas las vistas --------
   function refrescarTodo() {
     window.Dashboard?.render();
     window.Puntos?.render();
@@ -187,10 +182,12 @@ const App = (() => {
     window.Reportes?.render();
   }
 
+  // -------- Confirmación --------
   function confirmar(msg) {
     return window.confirm(msg);
   }
 
+  // -------- Escape HTML --------
   function escapeHtml(str) {
     if (str == null) return '';
     return String(str)
@@ -201,6 +198,7 @@ const App = (() => {
       .replace(/'/g, '&#39;');
   }
 
+  // -------- Debounce --------
   function debounce(fn, ms = 250) {
     let t;
     return (...args) => {
@@ -209,6 +207,7 @@ const App = (() => {
     };
   }
 
+  // -------- Filtros colapsables --------
   function initFilterToggles() {
     document.querySelectorAll('.filter-toggle').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -218,6 +217,7 @@ const App = (() => {
     });
   }
 
+  // -------- Tabs de Configuración --------
   function initConfigTabs() {
     document.querySelectorAll('.config-tab').forEach(tab => {
       tab.addEventListener('click', () => {
@@ -236,6 +236,7 @@ const App = (() => {
     });
   }
 
+  // -------- Init --------
   function init() {
     $('#menu-toggle')?.addEventListener('click', toggleSidebar);
     $('#sidebar-overlay')?.addEventListener('click', closeSidebar);
