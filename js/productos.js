@@ -1,11 +1,11 @@
 /* ============================================================
-   PRODUCTOS.JS - Productos, inventario, ganancia y filtros
+   PRODUCTOS.JS - Productos con costo, venta CUP, venta USD,
+   ganancia y filtros
    ============================================================ */
 
 const Productos = (() => {
   const $ = (s) => document.querySelector(s);
 
-  // Estado de filtros activos
   let filtros = {
     nombre: '',
     pmin: null,
@@ -14,18 +14,14 @@ const Productos = (() => {
   };
 
   function init() {
-    // Formulario agregar producto
     $('#form-producto')?.addEventListener('submit', onAgregarProducto);
 
-    // Preview de ganancia en tiempo real
     $('#prod-costo')?.addEventListener('input', actualizarPreviewGanancia);
     $('#prod-venta')?.addEventListener('input', actualizarPreviewGanancia);
 
-    // Filtros
     $('#btn-filtrar-productos')?.addEventListener('click', aplicarFiltros);
     $('#btn-limpiar-filtros-productos')?.addEventListener('click', limpiarFiltros);
 
-    // Enter en los filtros también filtra
     ['#filtro-producto-nombre', '#filtro-producto-pmin', '#filtro-producto-pmax', '#filtro-producto-cmin']
       .forEach(sel => {
         $(sel)?.addEventListener('keypress', (e) => {
@@ -46,12 +42,8 @@ const Productos = (() => {
     if (valorEl) valorEl.textContent = DB.money(ganancia);
     if (pctEl) pctEl.textContent = `${margen.toFixed(1)}%`;
 
-    if (valorEl) {
-      valorEl.style.color = ganancia < 0 ? 'var(--danger)' : 'var(--success)';
-    }
-    if (pctEl) {
-      pctEl.style.color = margen < 0 ? 'var(--danger)' : 'var(--success)';
-    }
+    if (valorEl) valorEl.style.color = ganancia < 0 ? 'var(--danger)' : 'var(--success)';
+    if (pctEl) pctEl.style.color = margen < 0 ? 'var(--danger)' : 'var(--success)';
   }
 
   // -------- Agregar producto --------
@@ -66,6 +58,7 @@ const Productos = (() => {
     const nombre = $('#prod-nombre').value.trim();
     const costo = Number($('#prod-costo').value);
     const venta = Number($('#prod-venta').value);
+    const precioUSD = Number($('#prod-usd').value) || 0;
     const stock = Number($('#prod-stock').value);
 
     if (!nombre) return App.toast('Nombre requerido', 'error');
@@ -73,14 +66,12 @@ const Productos = (() => {
     if (isNaN(venta) || venta < 0) return App.toast('Precio de venta inválido', 'error');
     if (isNaN(stock) || stock < 0) return App.toast('Stock inválido', 'error');
     if (venta < costo) {
-      const ok = App.confirmar(
-        '⚠️ El precio de venta es menor que el costo.\n¿Deseas continuar?'
-      );
+      const ok = App.confirmar('⚠️ El precio de venta es menor que el costo.\n¿Deseas continuar?');
       if (!ok) return;
     }
 
     try {
-      DB.addProducto({ nombre, costo, venta, stock });
+      DB.addProducto({ nombre, costo, venta, precioUSD, stock });
       App.toast(`Producto "${nombre}" agregado`, 'success');
       $('#form-producto').reset();
       actualizarPreviewGanancia();
@@ -91,7 +82,7 @@ const Productos = (() => {
     }
   }
 
-  // -------- Aplicar filtros --------
+  // -------- Filtros --------
   function aplicarFiltros() {
     filtros.nombre = ($('#filtro-producto-nombre').value || '').trim().toLowerCase();
     filtros.pmin = $('#filtro-producto-pmin').value !== '' ? Number($('#filtro-producto-pmin').value) : null;
@@ -109,7 +100,6 @@ const Productos = (() => {
     render();
   }
 
-  // -------- Filtrar lista --------
   function aplicarFiltroLista(productos) {
     return productos.filter(p => {
       if (filtros.nombre && !p.nombre.toLowerCase().includes(filtros.nombre)) return false;
@@ -136,7 +126,7 @@ const Productos = (() => {
     window.Dashboard?.render();
   }
 
-  // -------- Editar precio --------
+  // -------- Editar precios --------
   function editarPrecio(id) {
     const prod = DB.data.productos.find(p => p.id === id);
     if (!prod) return;
@@ -146,12 +136,17 @@ const Productos = (() => {
     const costo = Number(nuevoCosto);
     if (isNaN(costo) || costo < 0) return App.toast('Costo inválido', 'error');
 
-    const nuevoVenta = prompt(`Nuevo precio de VENTA para "${prod.nombre}":`, prod.venta);
+    const nuevoVenta = prompt(`Nuevo precio de VENTA (CUP) para "${prod.nombre}":`, prod.venta);
     if (nuevoVenta === null) return;
     const venta = Number(nuevoVenta);
     if (isNaN(venta) || venta < 0) return App.toast('Precio de venta inválido', 'error');
 
-    DB.updateProducto(id, { costo, venta });
+    const nuevoUSD = prompt(`Nuevo precio de VENTA (USD) para "${prod.nombre}":`, prod.precioUSD || 0);
+    if (nuevoUSD === null) return;
+    const precioUSD = Number(nuevoUSD);
+    if (isNaN(precioUSD) || precioUSD < 0) return App.toast('Precio USD inválido', 'error');
+
+    DB.updateProducto(id, { costo, venta, precioUSD });
     App.toast('Precios actualizados', 'success');
     render();
     window.Dashboard?.render();
@@ -177,18 +172,17 @@ const Productos = (() => {
     if (!tbody) return;
 
     if (!DB.data.puntoActivo) {
-      tbody.innerHTML = `<tr><td colspan="7" class="empty">Crea o activa un punto de venta primero</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="empty">Crea o activa un punto de venta primero</td></tr>`;
       return;
     }
 
     const productos = aplicarFiltroLista(DB.getProductos());
 
     if (!productos.length) {
-      tbody.innerHTML = `<tr><td colspan="7" class="empty">Sin productos${Object.values(filtros).some(v => v !== '' && v !== null) ? ' con esos filtros' : ''}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="empty">Sin productos${Object.values(filtros).some(v => v !== '' && v !== null) ? ' con esos filtros' : ''}</td></tr>`;
       return;
     }
 
-    // Ordenar alfabéticamente
     const ordenados = [...productos].sort((a, b) =>
       a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })
     );
@@ -198,12 +192,14 @@ const Productos = (() => {
       const margen = p.costo > 0 ? (ganancia / p.costo) * 100 : (p.venta > 0 ? 100 : 0);
       const sinStock = p.stock === 0;
       const stockBajo = p.stock > 0 && p.stock <= 3;
+      const usdText = p.precioUSD > 0 ? DB.usd(p.precioUSD) : '—';
 
       return `
         <tr>
           <td>${App.escapeHtml(p.nombre)}</td>
           <td>${DB.money(p.costo)}</td>
           <td>${DB.money(p.venta)}</td>
+          <td>${usdText}</td>
           <td class="${ganancia < 0 ? 'money-red' : 'money'}">${DB.money(ganancia)}</td>
           <td class="${margen < 0 ? 'money-red' : ''}">${margen.toFixed(1)}%</td>
           <td>
@@ -222,7 +218,6 @@ const Productos = (() => {
       `;
     }).join('');
 
-    // Listeners
     tbody.querySelectorAll('[data-stock]').forEach(btn => {
       btn.addEventListener('click', () => editarStock(btn.dataset.stock));
     });
