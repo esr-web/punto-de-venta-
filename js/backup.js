@@ -6,15 +6,10 @@ const Backup = (() => {
   const $ = (s) => document.querySelector(s);
 
   function init() {
-    // Botón "Guardar copia"
     $('#btn-backup')?.addEventListener('click', guardarCopia);
-
-    // Botón "Restaurar copia" → abre el selector de archivos
     $('#btn-restore')?.addEventListener('click', () => {
       $('#file-restore')?.click();
     });
-
-    // Cuando se selecciona un archivo
     $('#file-restore')?.addEventListener('change', onArchivoSeleccionado);
   }
 
@@ -60,14 +55,14 @@ const Backup = (() => {
         const texto = ev.target.result;
         const parsed = JSON.parse(texto);
 
-        // Validación mínima antes de confirmar
+        // Validación mínima
         const requeridas = ['puntos', 'productos', 'ventas', 'conteos', 'dependientes'];
         const faltantes = requeridas.filter(k => !Array.isArray(parsed[k]));
         if (faltantes.length) {
           throw new Error(`Archivo inválido. Falta: ${faltantes.join(', ')}`);
         }
 
-        // Resumen para mostrar al usuario
+        // Resumen para el usuario
         const resumen = [
           `📁 Archivo: ${file.name}`,
           '',
@@ -87,14 +82,9 @@ const Backup = (() => {
           return;
         }
 
-        // Importar
         DB.importar(parsed);
-
-        // Refrescar interfaz
         App.actualizarSelectorPunto();
         App.toast('✅ Copia restaurada correctamente', 'success');
-
-        // Refrescar vistas
         App.refrescarTodo();
       } catch (err) {
         console.error(err);
