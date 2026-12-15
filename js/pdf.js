@@ -1,5 +1,6 @@
 /* ============================================================
    PDF.JS - Exportación a PDF con jsPDF (cargado desde CDN)
+   Adaptado al nuevo modelo: precios múltiples, imagen, numeración
    ============================================================ */
 
 const Reportes = (() => {
@@ -8,7 +9,6 @@ const Reportes = (() => {
   let jsPDFListo = false;
   let cargando = false;
 
-  // -------- Cargar jsPDF dinámicamente --------
   function cargarJsPDF() {
     return new Promise((resolve, reject) => {
       if (jsPDFListo && window.jspdf) return resolve(window.jspdf.jsPDF);
@@ -70,11 +70,10 @@ const Reportes = (() => {
   }
 
   // -------- Dibujar tabla --------
-  function dibujarTabla(doc, columnas, filas, yInicial, opciones = {}) {
+  function dibujarTabla(doc, columnas, filas, yInicial) {
     const margen = 14;
     const anchoTotal = 210 - margen * 2;
-    const yInicio = yInicial || 36;
-    let y = yInicio;
+    let y = yInicial || 36;
 
     const totalPeso = columnas.reduce((s, c) => s + (c.w || 1), 0);
     const anchos = columnas.map(c => (anchoTotal * (c.w || 1)) / totalPeso);
@@ -150,7 +149,10 @@ const Reportes = (() => {
     let y = 34;
 
     const totalCosto = prods.reduce((s, p) => s + p.costo * p.stock, 0);
-    const totalVenta = prods.reduce((s, p) => s + p.venta * p.stock, 0);
+    const totalVenta = prods.reduce((s, p) => {
+      const precio = DB.getPrecioPrincipalCUP(p);
+      return s + precio * p.stock;
+    }, 0);
     const totalGanancia = totalVenta - totalCosto;
 
     doc.setFontSize(10);
@@ -166,14 +168,16 @@ const Reportes = (() => {
     const filas = prods
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
       .map(p => {
-        const gan = p.venta - p.costo;
+        const precioCUP = DB.getPrecioPrincipalCUP(p);
+        const gan = precioCUP - p.costo;
         const marg = p.costo > 0 ? (gan / p.costo) * 100 : 0;
-        const usd = p.precioUSD > 0 ? `$${p.precioUSD.toFixed(2)}` : '—';
+        const preciosTexto = (p.precios || [])
+          .map(pr => `${pr.moneda === 'USD' ? 'US$' : '$'}${pr.valor.toFixed(2)}`)
+          .join(' / ');
         return [
           p.nombre,
           `$${p.costo.toFixed(2)}`,
-          `$${p.venta.toFixed(2)}`,
-          usd,
+          preciosTexto,
           `$${gan.toFixed(2)}`,
           `${marg.toFixed(1)}%`,
           String(p.stock)
@@ -181,10 +185,9 @@ const Reportes = (() => {
       });
 
     dibujarTabla(doc, [
-      { label: 'Producto', w: 3 },
-      { label: 'Costo', w: 1.3, align: 'right' },
-      { label: 'Venta', w: 1.3, align: 'right' },
-      { label: 'USD', w: 1.2, align: 'right' },
+      { label: 'Producto', w: 2.5 },
+      { label: 'Costo', w: 1.2, align: 'right' },
+      { label: 'Precios', w: 2.2 },
       { label: 'Ganancia', w: 1.3, align: 'right' },
       { label: '%', w: 0.9, align: 'right' },
       { label: 'Stock', w: 0.9, align: 'right' }
@@ -201,7 +204,7 @@ const Reportes = (() => {
     let ventas = DB.getVentas();
     if (desde) ventas = ventas.filter(v => v.fecha >= desde);
     if (hasta) ventas = ventas.filter(v => v.fecha <= hasta);
-    ventas = ventas.sort((a, b) => a.fecha.localeCompare(b.fecha));
+    ventas = ventas.sort((a, b) => (a.numero || 0) - (b.numero || 0));
 
     if (!ventas.length) return App.toast('Sin ventas en ese rango', 'error');
 
@@ -226,6 +229,7 @@ const Reportes = (() => {
       const dep = DB.data.dependientes.find(d => d.id === v.dependienteId);
       const cantItems = v.items.reduce((a, i) => a + i.cantidad, 0);
       return [
+        `#${v.numero}`,
         v.fecha,
         dep ? dep.nombre : '—',
         String(cantItems),
@@ -235,9 +239,10 @@ const Reportes = (() => {
     });
 
     dibujarTabla(doc, [
+      { label: '#', w: 0.8, align: 'right' },
       { label: 'Fecha', w: 1.4 },
-      { label: 'Dependiente', w: 2.5 },
-      { label: 'Items', w: 1, align: 'right' },
+      { label: 'Dependiente', w: 2.4 },
+      { label: 'Items', w: 0.9, align: 'right' },
       { label: 'Total', w: 1.4, align: 'right' },
       { label: 'Ganancia', w: 1.4, align: 'right' }
     ], filas, y);
@@ -437,11 +442,14 @@ const Reportes = (() => {
       const filas = prod
         .slice()
         .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-        .map(p => [p.nombre, `$${p.costo.toFixed(2)}`, `$${p.venta.toFixed(2)}`, String(p.stock)]);
+        .map(p => {
+          const precioCUP = DB.getPrecioPrincipalCUP(p);
+          return [p.nombre, `$${p.costo.toFixed(2)}`, `$${precioCUP.toFixed(2)}`, String(p.stock)];
+        });
       y2 = dibujarTabla(doc, [
         { label: 'Producto', w: 3 },
         { label: 'Costo', w: 1.5, align: 'right' },
-        { label: 'Venta', w: 1.5, align: 'right' },
+        { label: 'Venta CUP', w: 1.5, align: 'right' },
         { label: 'Stock', w: 1.2, align: 'right' }
       ], filas, y2);
     }
@@ -454,13 +462,14 @@ const Reportes = (() => {
       doc.text('Últimas Ventas', 14, y3); y3 += 8;
       const filasV = ventas
         .slice()
-        .sort((a, b) => b.fecha.localeCompare(a.fecha))
+        .sort((a, b) => (b.numero || 0) - (a.numero || 0))
         .slice(0, 100)
-        .map(v => [v.fecha, DB.money(v.total), DB.money(v.ganancia)]);
+        .map(v => [`#${v.numero}`, v.fecha, DB.money(v.total), DB.money(v.ganancia)]);
       dibujarTabla(doc, [
-        { label: 'Fecha', w: 2 },
-        { label: 'Total', w: 1.5, align: 'right' },
-        { label: 'Ganancia', w: 1.5, align: 'right' }
+        { label: '#', w: 0.8, align: 'right' },
+        { label: 'Fecha', w: 1.6 },
+        { label: 'Total', w: 1.4, align: 'right' },
+        { label: 'Ganancia', w: 1.4, align: 'right' }
       ], filasV, y3);
     }
 
@@ -498,9 +507,7 @@ const Reportes = (() => {
     }
   }
 
-  function render() {
-    // Sin render dinámico
-  }
+  function render() {}
 
   return { init, render };
 })();
