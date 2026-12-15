@@ -28,7 +28,7 @@ const Anotaciones = (() => {
     }
   }
 
-  // -------- Marcar/desmarcar --------
+  // -------- Marcar / desmarcar --------
   function toggleCompletada(id) {
     const nota = DB.toggleAnotacion(id);
     if (!nota) return;
@@ -44,7 +44,7 @@ const Anotaciones = (() => {
     render();
   }
 
-  // -------- Formatear fecha de creación --------
+  // -------- Formatear fecha corta --------
   function fechaCorta(iso) {
     if (!iso) return '';
     try {
@@ -58,7 +58,7 @@ const Anotaciones = (() => {
     }
   }
 
-  // -------- Crear HTML de una nota --------
+  // -------- HTML de una nota --------
   function renderNota(nota) {
     return `
       <li class="anotacion-item ${nota.completada ? 'completada' : ''}" data-id="${nota.id}">
@@ -92,21 +92,18 @@ const Anotaciones = (() => {
     const completadas = todas.filter(n => n.completada)
       .sort((a, b) => (b.completado || '').localeCompare(a.completado || ''));
 
-    // Pendientes
     if (!pendientes.length) {
       listaPend.innerHTML = `<li class="empty">Sin anotaciones pendientes 🎉</li>`;
     } else {
       listaPend.innerHTML = pendientes.map(renderNota).join('');
     }
 
-    // Completadas
     if (!completadas.length) {
       listaComp.innerHTML = `<li class="empty">Sin anotaciones completadas</li>`;
     } else {
       listaComp.innerHTML = completadas.map(renderNota).join('');
     }
 
-    // Listeners (se reasignan en cada render)
     document.querySelectorAll('[data-toggle]').forEach(b => {
       b.addEventListener('click', () => toggleCompletada(b.dataset.toggle));
     });
