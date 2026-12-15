@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Fondo con gradiente oscuro -->
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fondo redondeado -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+
+  <!-- Anillo sutil decorativo -->
+  <circle cx="256" cy="256" r="200" fill="none" stroke="#3b82f6" stroke-width="2" opacity="0.15"/>
+
+  <!-- Toldo de la tienda (minimalista, 3 secciones) -->
+  <path d="M 136 208 L 176 132 L 256 132 L 256 208 Z" fill="url(#accentGrad)"/>
+  <path d="M 256 132 L 336 132 L 376 208 L 256 208 Z" fill="url(#accentGrad)" opacity="0.85"/>
+
+  <!-- Línea divisoria del toldo -->
+  <line x1="256" y1="132" x2="256" y2="208" stroke="#0f172a" stroke-width="4" opacity="0.5"/>
+
+  <!-- Cuerpo de la tienda -->
+  <rect x="156" y="208" width="200" height="156" fill="#1e293b" stroke="#3b82f6" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Puerta -->
+  <rect x="222" y="272" width="68" height="92" fill="url(#accentGrad)"/>
+  <!-- Pomo de la puerta -->
+  <circle cx="274" cy="322" r="4" fill="#0f172a"/>
+
+  <!-- Ventanas (2 cuadrados) -->
+  <rect x="176" y="236" width="36" height="36" fill="#06b6d4" opacity="0.85"/>
+  <rect x="300" y="236" width="36" height="36" fill="#06b6d4" opacity="0.85"/>
+  <!-- Cruces de las ventanas -->
+  <line x1="194" y1="236" x2="194" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+  <line x1="176" y1="254" x2="212" y2="254" stroke="#0f172a" stroke-width="2.5"/>
+  <line x1="318" y1="236" x2="318" y2="272" stroke="#0f172a" stroke-width="2.5"/>
+  <line x1="300" y1="254" x2="336" y2="254" stroke="#0f172a" stroke-width="2.5"/>
+
+  <!-- Signo de dinero (arriba, destacado) -->
+  <circle cx="256" cy="96" r="40" fill="url(#greenGrad)"/>
+  <text x="256" y="116" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="900" fill="#0f172a" text-anchor="middle">$</text>
+
+  <!-- Sombra inferior sutil -->
+  <ellipse cx="256" cy="390" rx="110" ry="8" fill="#000" opacity="0.25"/>
+</svg>
