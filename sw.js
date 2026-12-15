@@ -1,10 +1,12 @@
 /* ============================================================
    SW.JS - Service Worker para funcionamiento offline
+   Versión: v5 (productos USD, dependientes por punto, registro en tarjetas)
    ============================================================ */
 
-const CACHE_NAME = 'punto-venta-v3';
-const CACHE_DYNAMIC = 'punto-venta-dynamic-v3';
+const CACHE_NAME = 'punto-venta-v5';
+const CACHE_DYNAMIC = 'punto-venta-dynamic-v5';
 
+// Archivos locales que se cachean al instalar (app shell)
 const ARCHIVOS_LOCALES = [
   './',
   './index.html',
@@ -27,12 +29,14 @@ const ARCHIVOS_LOCALES = [
   './icons/icon-512-maskable.png'
 ];
 
+// Recursos externos (jsPDF) → se cachean la primera vez que se usan
 const RECURSOS_EXTERNOS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
 ];
 
+// -------- INSTALL --------
 self.addEventListener('install', (event) => {
-  console.log('[SW] Instalando v3...');
+  console.log('[SW] Instalando v5...');
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => {
@@ -46,8 +50,9 @@ self.addEventListener('install', (event) => {
   );
 });
 
+// -------- ACTIVATE --------
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activando v3...');
+  console.log('[SW] Activando v5...');
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
@@ -62,12 +67,15 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// -------- FETCH --------
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
 
+  // Estrategia para jsPDF (CDN externo): cache-first
   if (RECURSOS_EXTERNOS.includes(req.url) || url.hostname === 'cdnjs.cloudflare.com') {
     event.respondWith(
       caches.match(req).then(cached => {
@@ -77,12 +85,15 @@ self.addEventListener('fetch', (event) => {
             cache.put(req, res.clone());
             return res;
           });
-        }).catch(() => new Response('', { status: 503 }));
+        }).catch(() => {
+          return new Response('', { status: 503 });
+        });
       })
     );
     return;
   }
 
+  // Archivos locales: cache-first con actualización en background
   event.respondWith(
     caches.match(req).then(cached => {
       const fetchPromise = fetch(req).then(res => {
@@ -103,6 +114,7 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// -------- MENSAJES --------
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
