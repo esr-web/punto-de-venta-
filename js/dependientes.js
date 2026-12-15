@@ -317,4 +317,4 @@ const Salarios = (() => {
   return { init, render };
 })();
 
-window.Salarios = Salarios;
+window.Salarios = Salarios; 
