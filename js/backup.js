@@ -13,7 +13,6 @@ const Backup = (() => {
     $('#file-restore')?.addEventListener('change', onArchivoSeleccionado);
   }
 
-  // -------- Guardar copia de seguridad --------
   function guardarCopia() {
     try {
       const json = DB.exportar();
@@ -38,7 +37,6 @@ const Backup = (() => {
     }
   }
 
-  // -------- Restaurar copia --------
   function onArchivoSeleccionado(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -55,14 +53,12 @@ const Backup = (() => {
         const texto = ev.target.result;
         const parsed = JSON.parse(texto);
 
-        // Validación mínima
         const requeridas = ['puntos', 'productos', 'ventas', 'conteos', 'dependientes'];
         const faltantes = requeridas.filter(k => !Array.isArray(parsed[k]));
         if (faltantes.length) {
           throw new Error(`Archivo inválido. Falta: ${faltantes.join(', ')}`);
         }
 
-        // Resumen para el usuario
         const resumen = [
           `📁 Archivo: ${file.name}`,
           '',
